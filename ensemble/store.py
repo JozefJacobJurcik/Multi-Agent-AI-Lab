@@ -61,6 +61,10 @@ class SharedStore:
     def open_items(self) -> list[str]:
         return [id for id in self._items if id not in self._results]
 
+    def results(self) -> dict[str, str]:
+        """The arena's verdict on every item answered or skipped so far, by item id."""
+        return dict(self._results)
+
     def text(self, volume: str, section: int | None) -> object:
         return self._texts.get((volume, section))
 

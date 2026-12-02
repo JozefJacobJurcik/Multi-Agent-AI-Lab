@@ -79,3 +79,16 @@ def test_best_returns_last_proposal():
     store.propose("question-1", Proposal(answer="1971", supporting=["v-1"], confidence=0.4, author="Musicologist"))
     store.propose("question-1", Proposal(answer="1972", supporting=["v-2"], confidence=0.8, author="Musicologist"))
     assert store.best("question-1").answer == "1972"
+
+
+def test_results_keep_the_arena_verdict_on_every_answered_item():
+    store = SharedStore()
+    store.observe({"quest": {"id": "R", "goal": "..."},
+                   "setlist": [{"id": "question-1", "text": "Q1?", "attempts_remaining": 1},
+                               {"id": "question-2", "text": "Q2?", "attempts_remaining": 1}]},
+                  sent=None)
+    store.observe({"outcome": {"answer": {"to": "question-1", "result": "correct"}}},
+                  sent={"action": "answer", "to": "question-1", "answer": "1972", "supporting": ["v-1"]})
+    store.observe({"outcome": {"answer": {"to": "question-2", "result": "wrong"}}},
+                  sent={"action": "answer", "to": "question-2", "answer": "1973", "supporting": ["v-1"]})
+    assert store.results() == {"question-1": "correct", "question-2": "wrong"}
