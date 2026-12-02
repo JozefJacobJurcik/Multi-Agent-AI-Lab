@@ -1,12 +1,18 @@
 from types import SimpleNamespace
 
 import llm
+from baselines import PromptMusicologist
 from conductor import Conductor
-from musicologist import Musicologist, PromptMusicologist
+from musicologist import Musicologist
 from test_conductor import ANSWER_1972, DESK, READ, FakeArena, last
 
 READ_V1 = '{"query": "read", "volume": "v-1", "section": 1}'
 SAYS_1972 = '{"action": "answer", "answer": "1972", "supporting": ["v-1"]}'
+SEARCH_SECOND_RIVERS = '{"tool": "bm25_search", "query": "When did Second Rivers come out?"}'
+BROWSE = {"query": "browse",
+          "reply": {"volumes": [{"index": 1, "id": "v-2", "title": "Chroma feature", "characters": 900},
+                                {"index": 2, "id": "v-1", "title": "Second Rivers", "characters": 31}]},
+          "charged": 0, "spent": {"steps": 0, "distance": 0, "characters": 0}}
 
 
 def replies(*texts: str):
@@ -22,11 +28,15 @@ def replies(*texts: str):
     return chat
 
 
-def test_every_question_gets_an_answer_instead_of_a_skip():
-    arena = FakeArena(DESK, last("question-1", "wrong"))
+def test_the_model_finds_the_volume_with_bm25_search_then_reads_and_answers(monkeypatch):
+    chat = replies(SEARCH_SECOND_RIVERS, READ_V1, SAYS_1972)
+    monkeypatch.setattr(llm, "chat", chat)
+    arena = FakeArena(DESK, BROWSE, READ, last("question-1", "correct"))
     Conductor(arena, musicologist=Musicologist()).play()
-    sent = arena.sent[-1]
-    assert sent["action"] == "answer" and sent["to"] == "question-1"
+    # bm25_search runs in code: the arena sees only the browse, the read and the answer
+    assert arena.sent == [{"query": "browse"}, {"query": "read", "volume": "v-1", "section": 1},
+                          ANSWER_1972]
+    assert '"received": ["v-1"]' in chat.prompts[1]
 
 
 def test_prompt_baseline_reads_what_the_model_asks_for_then_sends_its_answer(monkeypatch):
@@ -63,4 +73,14 @@ def test_once_its_budget_of_characters_is_read_the_model_is_told_to_answer_now(m
     arena = FakeArena(DESK, long_read, long_read, last("question-1", "correct"))
     Conductor(arena, musicologist=PromptMusicologist()).play()
     assert arena.sent[-1] == ANSWER_1972 and len(arena.sent) == 3
+    assert "Answer now" in chat.prompts[2] and "Answer now" not in chat.prompts[1]
+
+
+def test_the_musicologist_is_told_to_answer_now_once_its_budget_of_characters_is_read(monkeypatch):
+    long_read = {**READ, "charged": 12_000}
+    chat = replies(READ_V1, READ_V1, SAYS_1972)
+    monkeypatch.setattr(llm, "chat", chat)
+    arena = FakeArena(DESK, BROWSE, long_read, long_read, last("question-1", "correct"))
+    Conductor(arena, musicologist=Musicologist()).play()
+    assert arena.sent[-1] == ANSWER_1972 and len(arena.sent) == 4
     assert "Answer now" in chat.prompts[2] and "Answer now" not in chat.prompts[1]

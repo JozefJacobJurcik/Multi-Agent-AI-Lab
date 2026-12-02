@@ -20,9 +20,9 @@ import sys
 
 import selftest
 from arena_client import connect
+from baselines import PromptMusicologist
 from conductor import Conductor
 from improviser import Improviser
-from musicologist import PromptMusicologist
 
 
 def main() -> int:
