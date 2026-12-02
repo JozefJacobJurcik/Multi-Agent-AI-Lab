@@ -19,6 +19,7 @@ TEMPERATURE = 0.7  # sampled, so that seeds differ (M1 §2.1: mean and standard 
 BUDGET = 24_000  # characters read per question, about 6,000 tokens of context (M1 §2.1, Joren et al.)
 CALLS = 10  # model calls per question; bm25_search is free, so only this stops endless searching
 ANSWER_NOW = "You have used up your queries. Answer now, as JSON only."
+REPEATED = "You did this before, so it was not sent again. Its result is here; try something else."
 
 RULES = """\
 You answer a question of the Reading Desk in the Archive Games. The reading hall holds volumes; \
@@ -42,6 +43,7 @@ class Musicologist:
         self.read = defaultdict(int)  # per question: characters charged so far
         self.calls = defaultdict(int)  # per question: model calls so far
         self.sections: dict[tuple[str, int], str] = {}  # every section read in this run, by volume and number
+        self.done: dict[str, object] = {}  # every search and query in this run, with its result
 
     def propose(self, item: dict, store: SharedStore, query, feedback: str | None) -> Proposal | None:
         if self.volumes is None:
@@ -72,16 +74,22 @@ class Musicologist:
                 return Proposal(move.get("answer"), move.get("supporting", []), 0.0, "Musicologist")
             if last_call:
                 return None  # no answer even now: the Conductor sends its fallback
-            if move and move.get("tool") == "bm25_search":
-                found = [volumes[i]["id"] for i in bm25(titles, move.get("query", ""))]
-                turns.append(json.dumps({"sent": move, "received": found}))
-            elif move and "query" in move:
+            if not move or ("tool" not in move and "query" not in move):
+                continue
+            step = json.dumps(move, sort_keys=True)
+            if step in self.done:  # a repeat would be charged again, or give the same search
+                turns.append(json.dumps({"sent": move, "received": self.done[step], "note": REPEATED}))
+                continue
+            if move.get("tool") == "bm25_search":
+                received = [volumes[i]["id"] for i in bm25(titles, move.get("query", ""))]
+            else:
                 arguments = {key: value for key, value in move.items() if key != "query"}
                 received = query(move["query"], **arguments)
                 self.read[id] += received.get("charged", 0)
-                turns.append(json.dumps({"sent": move, "received": received}))
                 if move["query"] == "read" and "reply" in received:
                     self.sections[(move["volume"], move["section"])] = received["reply"]["text"]
+            self.done[step] = received
+            turns.append(json.dumps({"sent": move, "received": received}))
 
     def _already_read(self, question: str) -> str:
         """The three sections read for earlier questions that fit this one best, as one turn."""

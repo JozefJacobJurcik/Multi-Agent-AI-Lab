@@ -78,7 +78,8 @@ def test_once_its_budget_of_characters_is_read_the_model_is_told_to_answer_now(m
 
 def test_the_musicologist_is_told_to_answer_now_once_its_budget_of_characters_is_read(monkeypatch):
     long_read = {**READ, "charged": 12_000}
-    chat = replies(READ_V1, READ_V1, SAYS_1972)
+    read_v1_2 = '{"query": "read", "volume": "v-1", "section": 2}'
+    chat = replies(READ_V1, read_v1_2, SAYS_1972)
     monkeypatch.setattr(llm, "chat", chat)
     arena = FakeArena(DESK, BROWSE, long_read, long_read, last("question-1", "correct"))
     Conductor(arena, musicologist=Musicologist()).play()
@@ -121,3 +122,14 @@ def test_for_a_new_question_the_musicologist_sees_what_it_has_already_read(monke
     # read once for the first question, then answered from it for the second: no second read
     assert [sent.get("query") for sent in arena.sent] == ["browse", "read", None, None]
     assert "Second Rivers came out in 1972." in chat.prompts[2]
+
+
+def test_a_repeated_step_is_not_sent_again_and_the_model_is_told_so(monkeypatch):
+    chat = replies(READ_V1, READ_V1, SAYS_1972)
+    monkeypatch.setattr(llm, "chat", chat)
+    arena = FakeArena(DESK, BROWSE, READ, last("question-1", "correct"))
+    Conductor(arena, musicologist=Musicologist()).play()
+    # the second read would be charged again: the arena sees it once
+    assert arena.sent == [{"query": "browse"}, {"query": "read", "volume": "v-1", "section": 1},
+                          ANSWER_1972]
+    assert "You did this before" in chat.prompts[2]
