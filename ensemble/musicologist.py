@@ -51,6 +51,8 @@ class Musicologist:
         hall = (store.observation or {}).get("reading_hall", {}).get("volumes")
         if self.volumes is None or (hall is not None and hall != self.hall):  # browse is free
             self.volumes, self.hall = query("browse")["reply"]["volumes"], hall
+            # new titles can change what a search finds; what was read stays as it was
+            self.done = {step: result for step, result in self.done.items() if '"tool"' not in step}
         volumes, titles = self.volumes, [volume["title"] for volume in self.volumes]
         id = item["id"]
         if id not in self.turns:  # a new question: first the sections already read (M1 §2.1)

@@ -158,3 +158,19 @@ def test_a_search_that_finds_no_title_tells_the_model_to_choose_from_the_titles_
     arena = FakeArena(DESK, BROWSE, READ, last("question-1", "correct"))
     Conductor(arena, musicologist=Musicologist()).play()
     assert "No title shares these words" in chat.prompts[1]
+
+
+def test_after_new_volumes_reach_the_reading_hall_a_search_runs_again(monkeypatch):
+    search_moon = '{"tool": "bm25_search", "query": "Moon Songs"}'
+    second = {"id": "question-2", "text": "Who wrote Moon Songs?", "attempts_remaining": 1}
+    after_first = {"outcome": {"answer": {"to": "question-1", "result": "correct"}}, "setlist": [second],
+                   "reading_hall": {"volumes": ["v-1", "v-3"]}, "spent": SPENT, "done": False}
+    browse_again = {**BROWSE, "reply": {"volumes": BROWSE["reply"]["volumes"]
+                                        + [{"index": 3, "id": "v-3", "title": "Moon Songs", "characters": 40}]}}
+    chat = replies(search_moon, READ_V1, SAYS_1972, search_moon, SAYS_1972)
+    monkeypatch.setattr(llm, "chat", chat)
+    arena = FakeArena({**DESK, "setlist": [QUESTION, second]}, BROWSE, READ, after_first, browse_again,
+                      last("question-2", "wrong"))
+    Conductor(arena, musicologist=Musicologist()).play()
+    # the same search as before, but now a title fits: it is run again, not answered from memory
+    assert '"received": ["v-3"]' in chat.prompts[4]
