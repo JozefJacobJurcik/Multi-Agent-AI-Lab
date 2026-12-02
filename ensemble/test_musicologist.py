@@ -89,12 +89,12 @@ def test_the_musicologist_is_told_to_answer_now_once_its_budget_of_characters_is
 
 def test_the_musicologist_is_told_to_answer_now_after_its_limit_of_calls(monkeypatch):
     # bm25_search is free, so only the limit of calls stops a model that searches forever
-    chat = replies(*[SEARCH_SECOND_RIVERS] * 9, READ_V1, SAYS_1972)
+    chat = replies(*[SEARCH_SECOND_RIVERS] * 19, READ_V1, SAYS_1972)
     monkeypatch.setattr(llm, "chat", chat)
     arena = FakeArena(DESK, BROWSE, READ, last("question-1", "correct"))
     Conductor(arena, musicologist=Musicologist()).play()
     assert arena.sent[-1] == ANSWER_1972
-    assert "Answer now" in chat.prompts[10] and "Answer now" not in chat.prompts[9]
+    assert "Answer now" in chat.prompts[20] and "Answer now" not in chat.prompts[19]
 
 
 def test_a_doubted_answer_comes_back_to_the_musicologist_with_the_reason_and_what_was_read(monkeypatch):

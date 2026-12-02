@@ -17,7 +17,7 @@ from tools import bm25
 
 TEMPERATURE = 0.7  # sampled, so that seeds differ (M1 §2.1: mean and standard deviation over seeds)
 BUDGET = 24_000  # characters read per question, about 6,000 tokens of context (M1 §2.1, Joren et al.)
-CALLS = 10  # model calls per question; bm25_search is free, so only this stops endless searching
+CALLS = 20  # model calls per question; each search takes one, so the baseline's 10 are too few
 ANSWER_NOW = "You have used up your queries. Answer now, as JSON only."
 REPEATED = "You did this before, so it was not sent again. Its result is here; try something else."
 
