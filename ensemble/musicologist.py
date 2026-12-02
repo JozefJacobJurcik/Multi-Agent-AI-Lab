@@ -19,6 +19,7 @@ TEMPERATURE = 0.7  # sampled, so that seeds differ (M1 §2.1: mean and standard 
 BUDGET = 24_000  # characters read per question, about 6,000 tokens of context (M1 §2.1, Joren et al.)
 CALLS = 20  # model calls per question; each search takes one, so the baseline's 10 are too few
 ANSWER_NOW = "You have used up your queries. Answer now, as JSON only."
+NO_TITLE = "No title shares these words. Choose from the titles above yourself; a title may use other words."
 REPEATED = "You did this before, so it was not sent again. Its result is here; try something else."
 
 RULES = """\
@@ -83,7 +84,7 @@ class Musicologist:
                 turns.append(json.dumps({"sent": move, "received": self.done[step], "note": REPEATED}))
                 continue
             if move.get("tool") == "bm25_search":
-                received = [volumes[i]["id"] for i in bm25(titles, move.get("query", ""))]
+                received = [volumes[i]["id"] for i in bm25(titles, move.get("query", ""))] or NO_TITLE
             else:
                 arguments = {key: value for key, value in move.items() if key != "query"}
                 received = query(move["query"], **arguments)

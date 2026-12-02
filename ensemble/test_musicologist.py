@@ -149,3 +149,12 @@ def test_when_volumes_reach_the_reading_hall_the_musicologist_sees_their_titles(
     Conductor(arena, musicologist=Musicologist()).play()
     assert [sent.get("query") for sent in arena.sent] == ["browse", "read", None, "browse", None]
     assert "v-3: Moon Songs" in chat.prompts[2]
+
+
+def test_a_search_that_finds_no_title_tells_the_model_to_choose_from_the_titles_itself(monkeypatch):
+    search_nothing = '{"tool": "bm25_search", "query": "artist album genre"}'
+    chat = replies(search_nothing, READ_V1, SAYS_1972)
+    monkeypatch.setattr(llm, "chat", chat)
+    arena = FakeArena(DESK, BROWSE, READ, last("question-1", "correct"))
+    Conductor(arena, musicologist=Musicologist()).play()
+    assert "No title shares these words" in chat.prompts[1]
