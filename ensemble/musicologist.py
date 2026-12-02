@@ -38,7 +38,8 @@ twelve words, with no alternatives. supporting lists exactly the volumes the ans
 class Musicologist:
     def __init__(self, seed: int = 7) -> None:
         self.seed = seed
-        self.volumes: list[dict] | None = None  # the browse reply, asked for once: browse is free
+        self.volumes: list[dict] | None = None  # the browse reply
+        self.hall: list[str] | None = None  # the reading hall's volumes when browse was last asked for
         self.turns = defaultdict(list)  # per question: every step so far, as JSON
         self.read = defaultdict(int)  # per question: characters charged so far
         self.calls = defaultdict(int)  # per question: model calls so far
@@ -46,8 +47,9 @@ class Musicologist:
         self.done: dict[str, object] = {}  # every search and query in this run, with its result
 
     def propose(self, item: dict, store: SharedStore, query, feedback: str | None) -> Proposal | None:
-        if self.volumes is None:
-            self.volumes = query("browse")["reply"]["volumes"]
+        hall = (store.observation or {}).get("reading_hall", {}).get("volumes")
+        if self.volumes is None or (hall is not None and hall != self.hall):  # browse is free
+            self.volumes, self.hall = query("browse")["reply"]["volumes"], hall
         volumes, titles = self.volumes, [volume["title"] for volume in self.volumes]
         id = item["id"]
         if id not in self.turns:  # a new question: first the sections already read (M1 §2.1)

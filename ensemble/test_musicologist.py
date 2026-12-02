@@ -133,3 +133,19 @@ def test_a_repeated_step_is_not_sent_again_and_the_model_is_told_so(monkeypatch)
     assert arena.sent == [{"query": "browse"}, {"query": "read", "volume": "v-1", "section": 1},
                           ANSWER_1972]
     assert "You did this before" in chat.prompts[2]
+
+
+def test_when_volumes_reach_the_reading_hall_the_musicologist_sees_their_titles(monkeypatch):
+    # in the Overture the trolley brings volumes to the reading hall during the run
+    second = {"id": "question-2", "text": "Who wrote Moon Songs?", "attempts_remaining": 1}
+    after_first = {"outcome": {"answer": {"to": "question-1", "result": "correct"}}, "setlist": [second],
+                   "reading_hall": {"volumes": ["v-1", "v-3"]}, "spent": SPENT, "done": False}
+    browse_again = {**BROWSE, "reply": {"volumes": BROWSE["reply"]["volumes"]
+                                        + [{"index": 3, "id": "v-3", "title": "Moon Songs", "characters": 40}]}}
+    chat = replies(READ_V1, SAYS_1972, SAYS_1972)
+    monkeypatch.setattr(llm, "chat", chat)
+    arena = FakeArena({**DESK, "setlist": [QUESTION, second]}, BROWSE, READ, after_first, browse_again,
+                      last("question-2", "wrong"))
+    Conductor(arena, musicologist=Musicologist()).play()
+    assert [sent.get("query") for sent in arena.sent] == ["browse", "read", None, "browse", None]
+    assert "v-3: Moon Songs" in chat.prompts[2]
