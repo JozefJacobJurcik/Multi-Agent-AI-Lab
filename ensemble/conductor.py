@@ -37,12 +37,16 @@ class Decision:
 
 class Conductor:
     def __init__(self, arena: ArenaClient, improviser: Improviser | None = None,
-                 musicologist: Musicologist | None = None, player: Player | None = None) -> None:
+                 musicologist: Musicologist | None = None,
+                 player: Player | None = None) -> None:
         self.arena = arena
         self.store = SharedStore()
         self.store.observe(arena.observation, sent=None)
         self.improviser = improviser
-        self.answerers = {"question": musicologist, "gate": player}  # a team of three gets no claims
+        self.answerers = {
+            "question": musicologist,
+            "gate": player,
+        }  # a team of three gets no claims
         self.default_walks = 0
         self.retried = False  # the last action was the Improviser's second try after an arena refusal
 
