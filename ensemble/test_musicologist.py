@@ -4,7 +4,7 @@ import llm
 from baselines import PromptMusicologist
 from conductor import Conductor
 from musicologist import Musicologist
-from test_conductor import ANSWER_1972, DESK, READ, FakeArena, last
+from test_conductor import ANSWER_1972, DESK, QUESTION, READ, SPENT, FakeArena, last
 
 READ_V1 = '{"query": "read", "volume": "v-1", "section": 1}'
 SAYS_1972 = '{"action": "answer", "answer": "1972", "supporting": ["v-1"]}'
@@ -106,4 +106,18 @@ def test_a_doubted_answer_comes_back_to_the_musicologist_with_the_reason_and_wha
     assert arena.sent == [{"query": "browse"}, {"query": "read", "volume": "v-1", "section": 1},
                           ANSWER_1972]
     assert "not in the text of the supporting volumes: 1973" in chat.prompts[2]
+    assert "Second Rivers came out in 1972." in chat.prompts[2]
+
+
+def test_for_a_new_question_the_musicologist_sees_what_it_has_already_read(monkeypatch):
+    second = {"id": "question-2", "text": "In which year did Second Rivers come out?", "attempts_remaining": 1}
+    desk = {**DESK, "setlist": [QUESTION, second]}
+    after_first = {"outcome": {"answer": {"to": "question-1", "result": "correct"}}, "setlist": [second],
+                   "spent": SPENT, "done": False}
+    chat = replies(READ_V1, SAYS_1972, SAYS_1972)
+    monkeypatch.setattr(llm, "chat", chat)
+    arena = FakeArena(desk, BROWSE, READ, after_first, last("question-2", "correct"))
+    Conductor(arena, musicologist=Musicologist()).play()
+    # read once for the first question, then answered from it for the second: no second read
+    assert [sent.get("query") for sent in arena.sent] == ["browse", "read", None, None]
     assert "Second Rivers came out in 1972." in chat.prompts[2]

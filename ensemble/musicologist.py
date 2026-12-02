@@ -41,12 +41,15 @@ class Musicologist:
         self.turns = defaultdict(list)  # per question: every step so far, as JSON
         self.read = defaultdict(int)  # per question: characters charged so far
         self.calls = defaultdict(int)  # per question: model calls so far
+        self.sections: dict[tuple[str, int], str] = {}  # every section read in this run, by volume and number
 
     def propose(self, item: dict, store: SharedStore, query, feedback: str | None) -> Proposal | None:
         if self.volumes is None:
             self.volumes = query("browse")["reply"]["volumes"]
         volumes, titles = self.volumes, [volume["title"] for volume in self.volumes]
         id = item["id"]
+        if id not in self.turns:  # a new question: first the sections already read (M1 §2.1)
+            self.turns[id] = [self._already_read(item["text"])] if self.sections else []
         turns = self.turns[id]
         if feedback is not None:  # asked a second time: go on where the first ask stopped
             turns.append(f"Your answer was not accepted: {feedback}")
@@ -77,6 +80,16 @@ class Musicologist:
                 received = query(move["query"], **arguments)
                 self.read[id] += received.get("charged", 0)
                 turns.append(json.dumps({"sent": move, "received": received}))
+                if move["query"] == "read" and "reply" in received:
+                    self.sections[(move["volume"], move["section"])] = received["reply"]["text"]
+
+    def _already_read(self, question: str) -> str:
+        """The three sections read for earlier questions that fit this one best, as one turn."""
+        keys = list(self.sections)
+        best = [keys[i] for i in bm25([self.sections[key] for key in keys], question, k=3)]
+        found = [{"volume": volume, "section": section, "text": self.sections[(volume, section)]}
+                 for volume, section in best]
+        return json.dumps({"already read, no need to read again": found})
 
 
 def parse_move(reply, keys: tuple[str, ...] = ("query", "action")) -> dict | None:
