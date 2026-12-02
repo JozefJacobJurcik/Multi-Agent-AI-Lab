@@ -3,7 +3,7 @@
 This is the agentic approach (M1 §2.1, Fig. 2): the titles from browse are in the prompt, and the model
 chooses every step in a ReAct loop, an arena query or a tool in code (tools.py), until it answers.
 
-Its plain-prompt baseline, PromptMusicologist, is in baselines.py.
+Its plain-prompt baseline, PromptMusicologist, is in baseline_musicologist.py.
 """
 
 from __future__ import annotations

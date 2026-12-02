@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
 import llm
-from baselines import PromptMusicologist
+from baseline_musicologist import PromptMusicologist
 from conductor import Conductor
 from musicologist import Musicologist
 from test_conductor import ANSWER_1972, DESK, QUESTION, READ, SPENT, FakeArena, last
