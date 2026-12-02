@@ -9,6 +9,7 @@ Its plain-prompt baseline, PromptMusicologist, is in baselines.py.
 from __future__ import annotations
 
 import json
+from collections import defaultdict
 
 import llm
 from store import Proposal, SharedStore
@@ -16,6 +17,7 @@ from tools import bm25
 
 TEMPERATURE = 0.7  # sampled, so that seeds differ (M1 §2.1: mean and standard deviation over seeds)
 BUDGET = 24_000  # characters read per question, about 6,000 tokens of context (M1 §2.1, Joren et al.)
+CALLS = 10  # model calls per question; bm25_search is free, so only this stops endless searching
 ANSWER_NOW = "You have used up your queries. Answer now, as JSON only."
 
 RULES = """\
@@ -35,21 +37,29 @@ twelve words, with no alternatives. supporting lists exactly the volumes the ans
 class Musicologist:
     def __init__(self, seed: int = 7) -> None:
         self.seed = seed
+        self.volumes: list[dict] | None = None  # the browse reply, asked for once: browse is free
+        self.turns = defaultdict(list)  # per question: every step so far, as JSON
+        self.read = defaultdict(int)  # per question: characters charged so far
+        self.calls = defaultdict(int)  # per question: model calls so far
 
     def propose(self, item: dict, store: SharedStore, query, feedback: str | None) -> Proposal | None:
-        volumes = query("browse")["reply"]["volumes"]
-        titles = [volume["title"] for volume in volumes]
-        turns = []  # every step so far, as JSON: what was sent and what came back
-        read = 0  # characters charged for this question so far
+        if self.volumes is None:
+            self.volumes = query("browse")["reply"]["volumes"]
+        volumes, titles = self.volumes, [volume["title"] for volume in self.volumes]
+        id = item["id"]
+        turns = self.turns[id]
+        if feedback is not None:  # asked a second time: go on where the first ask stopped
+            turns.append(f"Your answer was not accepted: {feedback}")
 
         while True:
-            out_of_budget = read >= BUDGET
+            last_call = self.read[id] >= BUDGET or self.calls[id] >= CALLS
+            self.calls[id] += 1
             prompt = "\n\n".join([
                 RULES,
                 "The volumes:\n" + "\n".join(f'{v["id"]}: {v["title"]}' for v in volumes),
                 f"The question: {item['text']}",
                 "The run so far, one turn a line:\n" + "\n".join(turns),
-                ANSWER_NOW if out_of_budget else "Your next step:",
+                ANSWER_NOW if last_call else "Your next step:",
             ])
             reply = llm.chat([{"role": "user", "content": prompt}], temperature=TEMPERATURE,
                              seed=self.seed, max_tokens=1000)
@@ -57,7 +67,7 @@ class Musicologist:
 
             if move and move.get("action") == "answer":
                 return Proposal(move.get("answer"), move.get("supporting", []), 0.0, "Musicologist")
-            if out_of_budget:
+            if last_call:
                 return None  # no answer even now: the Conductor sends its fallback
             if move and move.get("tool") == "bm25_search":
                 found = [volumes[i]["id"] for i in bm25(titles, move.get("query", ""))]
@@ -65,7 +75,7 @@ class Musicologist:
             elif move and "query" in move:
                 arguments = {key: value for key, value in move.items() if key != "query"}
                 received = query(move["query"], **arguments)
-                read += received.get("charged", 0)
+                self.read[id] += received.get("charged", 0)
                 turns.append(json.dumps({"sent": move, "received": received}))
 
 

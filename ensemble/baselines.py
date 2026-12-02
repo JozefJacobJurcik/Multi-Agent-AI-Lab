@@ -15,11 +15,10 @@ import json
 
 import llm
 from improviser import RULES, Improviser, free, parse_action, unseen
-from musicologist import ANSWER_NOW, BUDGET, parse_move
+from musicologist import ANSWER_NOW, BUDGET, CALLS, parse_move
 from store import Proposal, SharedStore
 
 TEMPERATURE = 0.7  # sampled, so that seeds differ (M1 §2.1: mean and standard deviation over seeds)
-CALLS = 10  # an emergency brake as well, as browse is free; one more call then asks for the answer
 
 DESK_RULES = """\
 You answer a question of the Reading Desk in the Archive Games. The reading hall holds volumes; \
