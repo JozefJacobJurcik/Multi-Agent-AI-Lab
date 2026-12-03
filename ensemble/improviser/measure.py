@@ -4,7 +4,7 @@ comparison in M1 §2.1. Run it outside Docker, from ensemble/, as SETUP.md step 
     docker compose up --detach arena
     export ARCHIVE_ARENA_URL=ws://localhost:8765
     set -a; . ./.env; set +a              # the model's settings, for the plain-prompt baseline
-    python measure.py 1 2 3 --seeds 3
+    python -m improviser.measure 1 2 3 --seeds 3
 
 Every run gets its own ticket, with --silence 0: in practice runs only messages to the arena count as
 hearing from the team, not model calls (README §2). The table has a row per run; `defaults` counts the
@@ -26,9 +26,10 @@ import subprocess
 
 import llm
 from arena_client import connect
-from baselines import DepthFirstWalker, PromptImproviser
-from conductor import Conductor, Decision
-from improviser import Improviser
+from core.conductor import Conductor, Decision
+from evaluation.common import spread
+from improviser.baselines import DepthFirstWalker, PromptImproviser
+from improviser.improviser import Improviser
 
 COLUMNS = ["instance", "variant", "seed", "delivered", "distance", "exploring", "carrying", "steps",
            "tokens", "defaults", "reason"]
@@ -66,12 +67,6 @@ def play(improviser: object, instance: int, max_steps: int) -> dict:
             "distance": last["spent"]["distance"], "exploring": walked.get("exploring", "–"),
             "carrying": walked.get("carrying", "–"), "steps": last["spent"]["steps"],
             "tokens": llm.tokens - tokens, "defaults": conductor.defaults, "reason": last.get("reason")}
-
-
-def spread(values: list[int]) -> str:
-    if len(values) < 2:
-        return str(values[0])
-    return f"{statistics.mean(values):.1f} ± {statistics.stdev(values):.1f}"
 
 
 def summary(rows: list[dict]) -> str:

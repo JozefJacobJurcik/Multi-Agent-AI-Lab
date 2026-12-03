@@ -21,10 +21,10 @@ import sys
 import llm
 import selftest
 from arena_client import connect
-from conductor import Conductor
-from improviser import Improviser
-from musicologist import Musicologist
-from player import Player
+from core.conductor import Conductor
+from improviser.improviser import Improviser
+from musicologist.musicologist import Musicologist
+from player.player import Player
 
 
 def main() -> int:

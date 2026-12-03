@@ -1,10 +1,10 @@
 """Plays the Musicologist and its plain-prompt baseline on practice instances of quest R, for the
-comparison in M1 §2.1. Run it outside Docker, from ensemble/, like measure.py (SETUP.md step 5):
+comparison in M1 §2.1. Run it outside Docker, from ensemble/, like improviser/measure.py (SETUP.md step 5):
 
     docker compose up --detach arena
     export ARCHIVE_ARENA_URL=ws://localhost:8765
     set -a; . ./.env; set +a
-    python measure_musicologist.py 1 2 3 --seeds 3
+    python -m musicologist.measure 1 2 3 --seeds 3
 
 Both variants play every instance once per seed. The table has a row per run: correct answers,
 characters read and model tokens. The summary gives, per variant, the mean and standard deviation of
@@ -20,10 +20,10 @@ import subprocess
 
 import llm
 from arena_client import connect
-from baseline_musicologist import PromptMusicologist
-from conductor import Conductor
-from measure import spread
-from musicologist import Musicologist
+from core.conductor import Conductor
+from evaluation.common import spread
+from musicologist.baselines import PromptMusicologist
+from musicologist.musicologist import Musicologist
 
 COLUMNS = ["instance", "variant", "seed", "correct", "characters", "tokens", "reason"]
 VARIANTS = {"musicologist": Musicologist, "prompt": PromptMusicologist}

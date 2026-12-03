@@ -4,16 +4,16 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from puzzle_classifier import PuzzleType, classify_puzzle
-from puzzle_knownsolver import (
+from core.store import Proposal, SharedStore
+from player.puzzle_classifier import PuzzleType, classify_puzzle
+from player.puzzle_knownsolver import (
     KNOWN_SOLVER_TYPES,
     parse_sudoku,
     solve_known_puzzle,
     solve_sudoku,
     solve_sudoku_data,
 )
-from puzzle_modelcall import extract_puzzle_data, solve_with_model
-from store import Proposal, SharedStore
+from player.puzzle_modelcall import extract_puzzle_data, solve_with_model
 
 
 class Player:

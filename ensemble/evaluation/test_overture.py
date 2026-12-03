@@ -2,13 +2,13 @@
 Musicologist's rate and the Improviser's costs on their own."""
 
 import llm
-from conductor import Conductor
-from improviser import Improviser
-from musicologist import Musicologist
-from player import Player
-from store import Proposal, SharedStore
-from test_musicologist import replies
-from test_player import arena_prompt, expected_grid
+from core.conductor import Conductor
+from core.store import Proposal, SharedStore
+from improviser.improviser import Improviser
+from musicologist.musicologist import Musicologist
+from musicologist.test_musicologist import replies
+from player.player import Player
+from player.test_player import arena_prompt, expected_grid
 
 MAX_STEPS = 200  # as the arena's --max-steps: a run that goes round in circles stops, not the tests
 GRID = expected_grid(4, 2, 2)

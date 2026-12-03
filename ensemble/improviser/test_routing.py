@@ -2,7 +2,7 @@ from functools import cache
 
 import networkx as nx
 
-from routing import best_plan, plan, savings_plan
+from improviser.routing import best_plan, plan, savings_plan
 
 
 def distances(*corridors: tuple[str, str, int]):

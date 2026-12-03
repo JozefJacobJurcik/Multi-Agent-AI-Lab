@@ -11,8 +11,8 @@ from __future__ import annotations
 import json
 
 import llm
-from improviser import RULES, Improviser, free, parse_action, unseen
-from store import SharedStore
+from core.store import SharedStore
+from improviser.improviser import RULES, Improviser, free, parse_action, unseen
 
 TEMPERATURE = 0.7  # sampled, so that seeds differ (M1 §2.1: mean and standard deviation over seeds)
 

@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from archive_map import ArchiveMap
+from core.archive_map import ArchiveMap
 
 # The first two places of a practice run: exit 3 of the hall leads to room R5, entered by its exit 1.
 HALL = {"kind": "reading_hall", "id": "H",

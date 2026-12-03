@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 
-from store import Proposal, SharedStore
+from core.store import Proposal, SharedStore
 
 ACTIONS = {"N": {"walk", "take", "end"}, "R": {"answer", "skip", "end"}, "G": {"answer", "skip", "end"},
            "O": {"walk", "take", "answer", "skip", "end"}}

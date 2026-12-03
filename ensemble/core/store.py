@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from archive_map import ArchiveMap
+from core.archive_map import ArchiveMap
 
 
 @dataclass

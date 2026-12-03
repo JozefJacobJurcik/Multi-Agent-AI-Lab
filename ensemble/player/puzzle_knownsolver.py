@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from math import prod
 from typing import TypeAlias
 
-from puzzle_classifier import PuzzleType
+from player.puzzle_classifier import PuzzleType
 
 Grid: TypeAlias = list[list[int]]
 KNOWN_SOLVER_TYPES = frozenset({

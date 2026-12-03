@@ -1,10 +1,10 @@
 from types import SimpleNamespace
 
 import llm
-from baseline_musicologist import PromptMusicologist
-from conductor import Conductor
-from musicologist import Musicologist
-from test_conductor import ANSWER_1972, DESK, QUESTION, READ, SPENT, FakeArena, last
+from core.conductor import Conductor
+from core.test_conductor import ANSWER_1972, DESK, QUESTION, READ, SPENT, FakeArena, last
+from musicologist.baselines import PromptMusicologist
+from musicologist.musicologist import Musicologist
 
 READ_V1 = '{"query": "read", "volume": "v-1", "section": 1}'
 SAYS_1972 = '{"action": "answer", "answer": "1972", "supporting": ["v-1"]}'

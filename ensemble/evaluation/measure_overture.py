@@ -1,11 +1,11 @@
 """Plays the Overture with each way of taking volumes (Conductor take=): every volume of the rooms
 the questions need, or only those the Musicologist picks by title. Run it outside Docker, from
-ensemble/, like measure.py (SETUP.md step 5):
+ensemble/, like improviser/measure.py (SETUP.md step 5):
 
     docker compose up --detach arena
     export ARCHIVE_ARENA_URL=ws://localhost:8765
     set -a; . ./.env; set +a
-    python measure_overture.py PATH/TO/scoring-practice.json --seeds 3
+    python -m evaluation.measure_overture PATH/TO/scoring-practice.json --seeds 3
 
 scoring-practice.json comes with the course's scoring document: the weights and the practice floors.
 Each take plays the practice Overture once per Musicologist seed. The table has a row per run:
@@ -27,11 +27,11 @@ from pathlib import Path
 
 import llm
 from arena_client import connect
-from conductor import Conductor
-from improviser import Improviser
-from measure import spread
-from musicologist import Musicologist
-from player import Player
+from core.conductor import Conductor
+from evaluation.common import spread
+from improviser.improviser import Improviser
+from musicologist.musicologist import Musicologist
+from player.player import Player
 
 COLUMNS = ["take", "seed", "right", "credit", "characters", "distance", "tokens", "score", "reason"]
 TAKES = ["rooms", "titles"]

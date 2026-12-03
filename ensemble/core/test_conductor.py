@@ -1,8 +1,8 @@
 import json
 import logging
 
-from conductor import Conductor
-from store import Proposal
+from core.conductor import Conductor
+from core.store import Proposal
 
 SPENT = {"steps": 0, "distance": 0, "characters": 0}
 QUESTION = {"id": "question-1", "text": "When was Second Rivers released?", "attempts_remaining": 1}

@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Protocol
 
-from store import Proposal, SharedStore
+from core.store import Proposal, SharedStore
 
 # Conductor.query: query("read", volume="v-4326", section=3) sends a query, files the reply in the
 # store and returns it. Look in the store first: every examine and read is charged again.

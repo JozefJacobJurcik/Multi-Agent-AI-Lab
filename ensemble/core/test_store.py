@@ -1,4 +1,4 @@
-from store import Proposal, SharedStore
+from core.store import Proposal, SharedStore
 
 
 def test_item_text_survives_later_setlists():

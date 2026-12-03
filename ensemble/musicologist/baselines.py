@@ -8,8 +8,8 @@ from __future__ import annotations
 import json
 
 import llm
-from musicologist import ANSWER_NOW, BUDGET, TEMPERATURE, parse_move
-from store import Proposal, SharedStore
+from core.store import Proposal, SharedStore
+from musicologist.musicologist import ANSWER_NOW, BUDGET, TEMPERATURE, parse_move
 
 CALLS = 10  # an emergency brake as well, as browse is free; one more call then asks for the answer
 

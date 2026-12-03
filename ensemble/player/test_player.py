@@ -4,11 +4,11 @@ from types import SimpleNamespace
 
 import pytest
 
-import player
-from player import Player
-from puzzle_classifier import PuzzleType, classify_puzzle
-from puzzle_knownsolver import solve_known_puzzle
-from store import SharedStore
+from core.store import SharedStore
+from player import player
+from player.player import Player
+from player.puzzle_classifier import PuzzleType, classify_puzzle
+from player.puzzle_knownsolver import solve_known_puzzle
 
 
 def arena_prompt(size: int, box_width: int, box_height: int, entries: list[str]) -> str:
