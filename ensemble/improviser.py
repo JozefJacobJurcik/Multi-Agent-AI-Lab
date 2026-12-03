@@ -15,12 +15,18 @@ The model is only a fallback. The Conductor asks once more, with the reason, whe
 an action or its own check does. The model is then shown the rules, the quest, the latest message
 and the actions allowed now, and its reply is used only if it is one of them. Otherwise the
 Conductor walks the nearest exit, and the rules take over again.
+
+In the Overture the Improviser is a service of the Conductor (M1 §2.1, "Where it meets the team"):
+costs() gives the distances it weighs, and fetch() brings the volumes it names to the reading hall,
+exploring towards the exit it chose. An exit whose sign names a place leads straight there, and is
+walked when it is shorter than the known way.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import math
 
 import llm
 import routing
@@ -51,7 +57,9 @@ class Improviser:
         if feedback is not None:
             return self._ask_model(store, feedback)
         if unseen(store) == 0 or not store.map.untried():
-            return self._follow_plan(store)
+            left = {room: volumes for room, volumes in store.map.volumes.items() if volumes}
+            return (self._follow_plan(store, left)
+                    or self._home(store, f"rule 4: nothing left to fetch, {unseen(store)} not found"))
         trolley = store.observation["trolley"]
         here, space = trolley["position"], free(trolley)
         if here.get("volumes") and space:
@@ -60,24 +68,62 @@ class Improviser:
             return self._walk_to(store, store.map.hall, "carrying", "rule 2: the trolley is full")
         return self._explore(store)
 
-    def _explore(self, store: SharedStore) -> dict:
-        """Rule 3: the untried exit with the least known distance to it plus its own length."""
-        archive = store.map
-        cost = {(place, number): archive.distance(archive.here, place) + length
-                for place, number, length in archive.untried()}
-        place, number = min(cost, key=cost.get)
-        why = f"rule 3: the cheapest untried exit is {number} of {place}, {cost[place, number]} away"
-        if place == archive.here:
-            return self._walk(store, number, "exploring", why)
-        return self._walk_to(store, place, "exploring", why)
+    def fetch(self, store: SharedStore, left: dict[str, list[str]], goal: tuple[str, int] | None,
+              feedback: str | None) -> dict | None:
+        """The Overture: the next action that brings the volumes in `left`, by room, to the reading hall.
 
-    def _follow_plan(self, store: SharedStore) -> dict:
-        """Rule 4: the next stop of the plan, made once every volume has been seen or no exit is left
-        to try."""
+        goal is the untried exit (place, exit) the Conductor chose to explore, None once there is none.
+        Rules 1, 2 and 4 apply as in the Night Round, to these volumes only, except that a full trolley
+        walks the goal exit first when it stands there, for only its own length. The model is not
+        asked: after a refusal the Conductor walks the nearest exit.
+        """
+        if feedback is not None:
+            return None
+        archive, space = store.map, free(store.observation["trolley"])
+        if left.get(archive.here) and space:
+            return self._take(left[archive.here][:space], "rule 1: as many as fit of those needed")
+        goal_here = goal is not None and goal[0] == archive.here
+        if not space and not goal_here:
+            return self._walk_to(store, archive.hall, "carrying", "rule 2: the trolley is full")
+        if goal is not None:
+            self.plan = []  # made again once there is nothing left to explore
+            place, number = goal
+            why = f"the goal is exit {number} of {place}"
+            if place == archive.here:
+                return self._walk(store, number, "exploring", why)
+            return self._walk_to(store, place, "exploring", why)
+        return self._follow_plan(store, left)
+
+    def costs(self, store: SharedStore, exits: list[tuple[str, int]]) -> dict[tuple[str, int], int]:
+        """For each exit (place, exit) the trolley can reach, the known distance to its place plus its
+        own length."""
+        archive = store.map
+        costs = {(place, number): archive.distance(archive.here, place) + archive.exits[place][number]
+                 for place, number in exits}
+        return {exit: cost for exit, cost in costs.items() if cost < math.inf}
+
+    def _explore(self, store: SharedStore, purpose: str = "exploring",
+                 why: str = "rule 3") -> dict | None:
+        """Rule 3: towards the untried exit with the least known distance to it plus its own length,
+        None if no known way reaches one."""
+        archive = store.map
+        cost = self.costs(store, [(place, number) for place, number, _ in archive.untried()])
+        if not cost:
+            return None
+        place, number = min(cost, key=cost.get)
+        why = f"{why}: the cheapest untried exit is {number} of {place}, {cost[place, number]} away"
+        if place != archive.here:
+            number = archive.first_exit(place)
+        return self._walk(store, number, purpose, why)
+
+    def _follow_plan(self, store: SharedStore, left: dict[str, list[str]]) -> dict | None:
+        """Rule 4: the next stop of the plan for the volumes left, by room, or None once the plan is done
+        and nothing is left. The plan is made once every volume has been seen or no exit is left to try,
+        or in the Overture once nothing is left to explore."""
         archive, trolley = store.map, store.observation["trolley"]
         if not self.plan:
-            left = {room: len(volumes) for room, volumes in archive.volumes.items() if volumes}
-            self.plan = routing.plan(archive.here, len(trolley["carrying"]), left,
+            counts = {room: len(volumes) for room, volumes in left.items()}
+            self.plan = routing.plan(archive.here, len(trolley["carrying"]), counts,
                                      trolley["capacity"], archive.hall, archive.distance)
             log.info("rule 4: the plan is %s", self.plan)
         while self.plan:
@@ -85,14 +131,14 @@ class Improviser:
             if place != archive.here:
                 return self._walk_to(store, place, "carrying", f"rule 4: on to {place}")
             self.plan.pop(0)
-            volumes = trolley["position"].get("volumes", [])[:min(n, free(trolley))]
+            volumes = left.get(place, [])[:min(n, free(trolley))]
             if volumes:
                 return self._take(volumes, "rule 4: as planned")
         # A take that fell short, one the arena refused or the model changed, leaves volumes behind
         # that the plan has passed: plan again. A new plan starts with a walk or a take.
-        if any(archive.volumes.values()):
-            return self._follow_plan(store)
-        return self._home(store, f"rule 4: nothing left to fetch, {unseen(store)} not found")
+        if any(left.values()):
+            return self._follow_plan(store, left)
+        return None
 
     def _ask_model(self, store: SharedStore, feedback: str) -> dict | None:
         """The fallback: an action allowed now, as the model chooses it; None if its reply is none."""
@@ -117,9 +163,21 @@ class Improviser:
             return {"action": "end"}
         return self._walk_to(store, store.map.hall, "carrying", why)
 
-    def _walk_to(self, store: SharedStore, place: str, purpose: str, why: str) -> dict:
-        """The first exit of the shortest known path to the place."""
-        return self._walk(store, store.map.first_exit(place), purpose, why)
+    def _walk_to(self, store: SharedStore, place: str, purpose: str, why: str) -> dict | None:
+        """The first exit of the shortest known path to the place, or an untried exit here whose sign
+        names the place, if its corridor is shorter (only the Overture has signs). A path may lead
+        through a locked door until its puzzle fails or is skipped. With no known path, as after a
+        failed puzzle, towards the untried exit rule 3 would choose, None if no known way reaches one."""
+        archive = store.map
+        name = "Reading hall" if place == archive.hall else archive.topics.get(place)
+        signed = [(e["length"], e["exit"]) for e in store.observation["trolley"]["position"]["exits"]
+                  if name and e.get("sign") == name and (archive.here, e["exit"]) not in archive.leads]
+        if signed and min(signed)[0] < archive.distance(archive.here, place):
+            return self._walk(store, min(signed)[1], purpose, f"{why}, by the sign")
+        number = archive.first_exit(place)
+        if number is None:
+            return self._explore(store, purpose, f"{why}, no way is known")
+        return self._walk(store, number, purpose, why)
 
     def _walk(self, store: SharedStore, number: int, purpose: str, why: str) -> dict:
         self.walked[purpose] += store.map.exits[store.map.here][number]

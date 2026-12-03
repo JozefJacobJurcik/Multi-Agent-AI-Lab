@@ -4,8 +4,8 @@ ARCHIVE_ARENA_URL   the arena's address
 ARCHIVE_TICKET      the ticket for this run; the arena's first message names the quest
 (and the three ARCHIVE_LLM_ settings, which only llm/ reads)
 
-It plays the self-test itself and hands the base quests to the Conductor, with the team's
-specialists (docs/conductor.md). Any other quest stops after the arena's first message.
+It plays the self-test itself and hands the base quests and the Overture to the Conductor, with the
+team's specialists (docs/conductor.md). Any other quest stops after the arena's first message.
 
 Each run writes the team's log to traces/, beside the arena's trace of the same run: every message
 to and from the arena (logger "arena_client"), every model call (logger "llm") and every decision
@@ -18,6 +18,7 @@ import logging
 import os
 import sys
 
+import llm
 import selftest
 from arena_client import connect
 from conductor import Conductor
@@ -38,9 +39,9 @@ def main() -> int:
         passed = selftest.run(arena)
         print(f"The run is over: {arena.observation.get('reason')}")
         return 0 if passed else 1
-    if quest in ("N", "R", "G"):
+    if quest in ("N", "R", "G", "O"):
         last = Conductor(arena, improviser=Improviser(), musicologist=Musicologist(), player=Player()).play()
-        print(f"The run is over: {last.get('reason')}")
+        print(f"The run is over: {last.get('reason')}, {llm.tokens} tokens")  # tokens are in no message
         return 0
 
     arena.close()

@@ -10,7 +10,8 @@ import json
 
 from store import Proposal, SharedStore
 
-ACTIONS = {"N": {"walk", "take", "end"}, "R": {"answer", "skip", "end"}, "G": {"answer", "skip", "end"}}
+ACTIONS = {"N": {"walk", "take", "end"}, "R": {"answer", "skip", "end"}, "G": {"answer", "skip", "end"},
+           "O": {"walk", "take", "answer", "skip", "end"}}
 MAX_WORDS = 12  # README §5: "Twelve words is the most any answer needs"
 
 
@@ -36,6 +37,10 @@ def refusal(action: object, store: SharedStore) -> str | None:
         setlist = [item["id"] for item in observation.get("setlist", [])]
         if action.get("to") not in setlist:
             return f"no_item: the open items are {setlist}"
+    if name == "answer" and action["to"].startswith("gate") and "trolley" in observation:
+        here = observation["trolley"]["position"]["id"]
+        if here != action["to"]:  # in the Overture a puzzle is answered only at its door
+            return f"not_at_door: the trolley stands at {here}, not at {action['to']}"
     if name == "answer":
         return _bad_answer(action["to"], action.get("answer"), action.get("supporting", []))
     return None

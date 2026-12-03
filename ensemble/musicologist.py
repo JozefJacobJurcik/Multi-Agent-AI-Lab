@@ -35,6 +35,18 @@ When you know the answer, send {"action": "answer", "answer": "...", "supporting
 The answer is the shortest phrase that answers the question, in the archive's own words, at most \
 twelve words, with no alternatives. supporting lists exactly the volumes the answer rests on."""
 
+# The Overture's rating (M1 §2.2): one call for all the questions given.
+RATE = """\
+In the Archive Games, the answer to each question below is in the volumes of an archive. The options \
+are {what}. For each question, list the numbers of the options that may hold its answer, best first, \
+or none if no option fits it.
+The options:
+{options}
+The questions:
+{questions}
+Reply with JSON only, a list of numbers for each question, such as \
+{{"question-1": [2], "question-2": []}}."""
+
 
 class Musicologist:
     def __init__(self, seed: int = 7) -> None:
@@ -103,6 +115,21 @@ class Musicologist:
         found = [{"volume": volume, "section": section, "text": self.sections[(volume, section)]}
                  for volume, section in best]
         return json.dumps({"already read, no need to read again": found})
+
+    def rate(self, questions: dict[str, str], options: list[str], what: str) -> dict[str, list[int]]:
+        """The Overture: for each question id, the positions in options that may hold its answer, best
+        first. The Conductor asks with the topics of the rooms in view, or with the titles in a room."""
+        prompt = RATE.format(what=what,
+                             options="\n".join(f"{n}. {option}" for n, option in enumerate(options, 1)),
+                             questions="\n".join(f"{id}: {text}" for id, text in questions.items()))
+        reply = llm.chat([{"role": "user", "content": prompt}], temperature=0, seed=self.seed,
+                         max_tokens=1000)
+        found = parse_move(reply, tuple(questions)) or {}
+        rated = {}
+        for id in questions:
+            numbers = found.get(id) if isinstance(found.get(id), list) else []
+            rated[id] = [n - 1 for n in numbers if type(n) is int and 1 <= n <= len(options)]
+        return rated
 
 
 def parse_move(reply, keys: tuple[str, ...] = ("query", "action")) -> dict | None:

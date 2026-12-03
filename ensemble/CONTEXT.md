@@ -12,8 +12,12 @@ Shared terms and decisions for the team's code. Use these names in code and in t
 - **Feedback**: why a proposal or action failed the Conductor's check. The specialist gets it back once.
 - **Decision log**: one line per action in the team log: the deciding part, why, its tokens and its change in `spent`.
 - **Shared store**: memory for one run, used by the Conductor and all specialists.
-- **Map**: the places, exits, corridors and shelves the trolley has seen, kept in the shared store.
-- **Plan**: the Improviser's stops for the remaining trips, made once every volume has been seen or no exit is left to try, and made again if it runs out with volumes still on a shelf.
+- **Map**: the places, exits, corridors and shelves the trolley has seen, kept in the shared store. In the Overture a path may lead through a locked door until its puzzle fails or is skipped.
+- **Plan**: the Improviser's stops for the remaining trips, made once every volume has been seen or no exit is left to try, and made again if it runs out with volumes still on a shelf. In the Overture, made once nothing is left to explore, for the volumes left to fetch.
+- **Rating**: in the Overture, the Musicologist's match of the open questions to the room topics in view (`rate`), with a first option for a room not in view yet. With `take="titles"`, also of a room's titles to the questions not settled, with a first option for none of them, which rejects the room for that question.
+- **Settled**: in the Overture, a question whose room the trolley has entered and, with `take="titles"`, whose titles were rated there.
+- **Goal**: in the Overture, the untried exit the trolley explores next: the most worth per distance, where an exit is worth the questions whose room its sign names, and a junction the questions not settled.
+- **Take**: in the Overture, what is fetched from a room a question needs: `"rooms"`, every volume there, or `"titles"` (the default), only those picked by title.
 - **Action / query**: actions (`walk`, `take`, `answer`, `skip`, `end`) change the run. Queries (`browse`, `examine`, `read`) take no turn, but every `examine` and `read` is charged, even a repeated one.
 - **Wrapper**: `llm.chat`, the only place the model is called.
 
@@ -26,9 +30,9 @@ Shared terms and decisions for the team's code. Use these names in code and in t
 5. The budget per question is tracked by the Musicologist, not by the store.
 6. The map lives in the shared store, as M1 says: `store.map` (`archive_map.py`). `observe` files every place the trolley reaches and every corridor it walks, the Conductor's default walks included.
 7. Specialists never use the arena. They return a proposal or an action, and they query through `Conductor.query`.
-8. Every action is checked in code before it is sent (`checks.py`). What fails goes back once, with the reason. Then the Conductor sends the last proposal in the store if it is well-formed, else a default that uses no tokens: a skip, or the nearest exit. Three nearest-exit defaults in a row end a Night Round. In the Night Round an action the arena refuses also goes back to the Improviser once, with the arena's reason; if the arena refuses its next action as well, the Conductor walks the nearest exit.
+8. Every action is checked in code before it is sent (`checks.py`). What fails goes back once, with the reason. Then the Conductor sends the last proposal in the store if it is well-formed, else a default that uses no tokens: a skip, or the nearest exit. Three nearest-exit defaults in a row end a Night Round. In the Overture three in all end the fetching, and the questions are answered. In the Night Round and the Overture an action the arena refuses also goes back to the Improviser once, with the arena's reason. If the arena refuses its next action as well, the Conductor walks the nearest exit.
 9. The Conductor files every well-formed proposal it gets. Specialists file their best answer so far themselves.
-10. The Conductor plays the base quests. The Overture follows once the Improviser's distances and the Musicologist's ratings exist.
+10. The Conductor plays the base quests and the Overture. In the Overture it decides where the trolley goes by a fixed rule (M1 §2.2): the Musicologist rates, the Improviser gives the distances and fetches, the Player opens the doors on the way. It never ends an Overture early, and it skips a question that is not settled without asking the Musicologist.
 
 The store's interface: [docs/shared-store.md](docs/shared-store.md). The Conductor's: [docs/conductor.md](docs/conductor.md).
 

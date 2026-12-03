@@ -49,6 +49,23 @@ def test_answer_refusals():
     assert refusal(answer("gate-1", [["1", "2"], ["2", "1"]]), gate).startswith("bad_answer")
 
 
+def test_in_the_overture_a_puzzle_is_answered_only_at_its_door():
+    gate = {"id": "gate-1", "text": "A 2 by 2 grid ...", "attempts_remaining": 1}
+    first = {"quest": {"id": "O", "goal": "..."}, "reading_hall": {"volumes": []},
+             "setlist": [gate, QUESTION]}
+
+    def standing_at(kind: str, id: str) -> SharedStore:
+        position = {"kind": kind, "id": id, "exits": []}
+        return started({**first, "trolley": {"position": position, "carrying": [], "capacity": 5}})
+
+    door, hall = standing_at("locked_door", "gate-1"), standing_at("reading_hall", "H")
+    grid = answer("gate-1", [[1, 2], [2, 1]])
+    assert refusal(grid, door) is None
+    assert refusal(grid, hall) == "not_at_door: the trolley stands at H, not at gate-1"
+    assert refusal({"action": "skip", "to": "gate-1"}, hall) is None
+    assert refusal(answer("question-1", "1972", supporting=["v-1"]), door) is None  # from anywhere
+
+
 def test_doubt_wants_the_answer_in_the_text_it_cites():
     store = started({"quest": {"id": "R", "goal": "..."}, "reading_hall": {"volumes": ["v-1", "v-2"]},
                      "setlist": [QUESTION]})
