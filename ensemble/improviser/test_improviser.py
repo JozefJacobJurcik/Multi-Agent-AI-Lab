@@ -4,10 +4,10 @@ import json
 from types import SimpleNamespace
 
 import llm
-from baselines import DepthFirstWalker, PromptImproviser
-from conductor import Conductor
-from improviser import RULES, Improviser
-from store import SharedStore
+from core.conductor import Conductor
+from core.store import SharedStore
+from improviser.baselines import DepthFirstWalker, PromptImproviser
+from improviser.improviser import RULES, Improviser
 
 MAX_STEPS = 200  # as the arena's --max-steps: a run that goes round in circles stops, not the tests
 

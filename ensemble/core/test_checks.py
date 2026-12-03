@@ -1,5 +1,5 @@
-from checks import doubt, refusal
-from store import Proposal, SharedStore
+from core.checks import doubt, refusal
+from core.store import Proposal, SharedStore
 
 SPENT = {"steps": 0, "distance": 0, "characters": 0}
 QUESTION = {"id": "question-1", "text": "When was Second Rivers released?", "attempts_remaining": 1}

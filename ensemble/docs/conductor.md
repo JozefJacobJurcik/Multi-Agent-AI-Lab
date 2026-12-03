@@ -1,6 +1,6 @@
 # Conductor: interface
 
-How the Conductor plays a run, and what it needs from each specialist. Design: M1 §2.2. Terms as in [CONTEXT.md](../CONTEXT.md). Code: `conductor.py`, `checks.py`, `specialists.py`. Tests: `test_conductor.py`, `test_checks.py`, `test_overture.py`.
+How the Conductor plays a run, and what it needs from each specialist. Design: M1 §2.2. Terms as in [CONTEXT.md](../CONTEXT.md). Code: `core/conductor.py`, `core/checks.py`, `core/specialists.py`. Tests: `core/test_conductor.py`, `core/test_checks.py`, `evaluation/test_overture.py`.
 
 ## A run
 
@@ -25,11 +25,11 @@ Each turn, in this order (M1 §2.2):
 
 A question is **settled** once the trolley has entered its room and, with `take="titles"`, rated the titles there. A rating that gives no option to any question has failed, as `rate` gives the same when it cannot read the reply: the topics keep their last ranking, and a room keeps its whole shelf.
 
-`measure_overture.py` plays the practice Overture with both takes and gives each run's score.
+`evaluation/measure_overture.py` plays the practice Overture with both takes and gives each run's score.
 
 ## Your specialist
 
-Write a class with your role's method from `specialists.py`; no base class is needed. Hand an instance to the Conductor in `main.py`:
+Write a class with your role's method from `core/specialists.py`; no base class is needed. Hand an instance to the Conductor in `main.py`:
 
 ```python
 Conductor(arena, improviser=Improviser(), musicologist=Musicologist(), player=Player()).play()
@@ -77,4 +77,4 @@ decision {"by": "Musicologist", "why": "passed the checks", "action": {…}, "ou
 
 ## Testing without the arena
 
-`test_conductor.py` plays scripted runs against a `FakeArena`: it hands out the arena's messages in order and records what was sent. Test your specialist the same way.
+`core/test_conductor.py` plays scripted runs against a `FakeArena`: it hands out the arena's messages in order and records what was sent. Test your specialist the same way.

@@ -1,9 +1,9 @@
 """The Musicologist: answers the questions of quest R (M1 §2.1). The Conductor asks it for every question.
 
 This is the agentic approach (M1 §2.1, Fig. 2): the titles from browse are in the prompt, and the model
-chooses every step in a ReAct loop, an arena query or a tool in code (tools.py), until it answers.
+chooses every step in a ReAct loop, an arena query or a tool in code (core/tools.py), until it answers.
 
-Its plain-prompt baseline, PromptMusicologist, is in baseline_musicologist.py.
+Its plain-prompt baseline, PromptMusicologist, is in baselines.py.
 """
 
 from __future__ import annotations
@@ -12,8 +12,8 @@ import json
 from collections import defaultdict
 
 import llm
-from store import Proposal, SharedStore
-from tools import bm25
+from core.store import Proposal, SharedStore
+from core.tools import bm25
 
 TEMPERATURE = 0.7  # sampled, so that seeds differ (M1 §2.1: mean and standard deviation over seeds)
 BUDGET = 24_000  # characters read per question, about 6,000 tokens of context (M1 §2.1, Joren et al.)
