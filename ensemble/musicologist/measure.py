@@ -1,5 +1,6 @@
 """Plays the Musicologist and its plain-prompt baseline on practice instances of quest R, for the
-comparison in M1 §2.1. Run it outside Docker, from ensemble/, like improviser/measure.py (SETUP.md step 5):
+comparison in M1 §2.1. Run it outside Docker, from ensemble/, like improviser/measure.py
+(SETUP.md step 5):
 
     docker compose up --detach arena
     export ARCHIVE_ARENA_URL=ws://localhost:8765

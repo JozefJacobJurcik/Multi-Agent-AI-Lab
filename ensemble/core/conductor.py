@@ -72,7 +72,8 @@ class Conductor:
         self.retried = False  # the last action was the Improviser's second try after an arena refusal
         # The Overture: take="rooms" fetches every volume of a room an open question needs, "titles"
         # only the volumes the Musicologist picks there by title. "titles" scored better on the
-        # practice Overture (evaluation/measure_overture.py), with fewer volumes to carry and to read through.
+        # practice Overture (evaluation/measure_overture.py), with fewer volumes to carry and to
+        # read through.
         self.take = take
         self.rated: list[str] | None = None  # the topics the questions were last rated against
         self.ranked: dict[str, list[str]] = {}  # question -> the topics rated to it, best first

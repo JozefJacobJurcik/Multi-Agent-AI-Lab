@@ -1,7 +1,7 @@
 """The Improviser: plays the Night Round (M1 §2.1). The Conductor asks it for every action.
 
-It plans on the map in the shared store (core/archive_map.py). Until every volume has been seen, the first
-of rules 1 to 3 that applies decides:
+It plans on the map in the shared store (core/archive_map.py). Until every volume has been seen, the
+first of rules 1 to 3 that applies decides:
 
 1. In a room, take as many volumes as fit.
 2. With a full trolley, take the shortest known path to the reading hall.
