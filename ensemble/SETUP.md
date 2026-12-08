@@ -158,3 +158,11 @@ everything it needs must be in its image.
 | `the arena closed the connection` | the connection closed during the run; read the arena's trace and your log in `traces/` to see why |
 | `ArenaError: bad_ticket` | that ticket was used already, or the arena was restarted since it was issued; ask for a new one |
 | `No code plays quest … yet, so the run stops here` | nothing in `main.py` plays that quest yet: your code starts at "Your code starts here" |
+
+
+
+
+# M2 Declaration of work
+
+# Indrakshee Mukherjee (Specialization: Player)
+| Code was co-authored by GitHub Copilot (Model mostly GPT-6 Luna) with manual acceptance of changes and proposals. Relevant code can be found under the player folder. 

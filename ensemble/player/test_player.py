@@ -76,15 +76,60 @@ def test_solves_arena_format_grids(size: int, box_width: int, box_height: int) -
             assert proposal.answer[row][column] == int(entry)
 
 
-def test_unsolvable_sudoku_does_not_fall_back_to_model(monkeypatch: pytest.MonkeyPatch) -> None:
-    def unexpected_model(*args, **kwargs):
-        raise AssertionError("a known Sudoku must stay on the deterministic solver path")
+def test_unsolvable_sudoku_falls_back_to_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    expected = expected_grid(4, 2, 2)
+    calls = []
 
-    monkeypatch.setattr(player, "solve_with_model", unexpected_model)
+    def model_solution(text: str, feedback: str | None) -> list[list[int]]:
+        calls.append((text, feedback))
+        return expected
+
+    monkeypatch.setattr(player, "solve_with_model", model_solution)
     entries = ["1", "1"] + ["-"] * 14
     item = {"id": "gate-1", "text": arena_prompt(4, 2, 2, entries)}
-    with pytest.raises(ValueError, match="deterministic Sudoku solver"):
-        Player().propose(item, SharedStore(), lambda **kwargs: {}, None)
+    proposal = Player().propose(item, SharedStore(), lambda **kwargs: {}, None)
+
+    assert proposal is not None
+    assert proposal.answer == expected
+    assert proposal.confidence == 0.6
+    assert calls == [(item["text"], None)]
+
+
+def test_failed_puzzle_extraction_falls_back_to_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    expected = [[1, 2], [2, 1]]
+    item = {
+        "id": "gate-1",
+        "text": "Futoshiki: the left cell is less than the right cell.",
+    }
+
+    def failed_extraction(text: str, puzzle_type: str) -> dict:
+        raise ValueError("invalid extracted puzzle data")
+
+    monkeypatch.setattr(player, "extract_puzzle_data", failed_extraction)
+    monkeypatch.setattr(player, "solve_with_model", lambda text, feedback: expected)
+
+    proposal = Player().propose(item, SharedStore(), lambda **kwargs: {}, None)
+
+    assert proposal is not None
+    assert proposal.answer == expected
+    assert proposal.confidence == 0.6
+
+
+def test_unsolved_known_puzzle_falls_back_to_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    expected = [[1, 2], [2, 1]]
+    item = {
+        "id": "gate-1",
+        "text": "Futoshiki: the left cell is less than the right cell.",
+    }
+    monkeypatch.setattr(player, "extract_puzzle_data", lambda text, puzzle_type: {})
+    monkeypatch.setattr(player, "solve_known_puzzle", lambda puzzle_type, data: None)
+    monkeypatch.setattr(player, "solve_with_model", lambda text, feedback: expected)
+
+    proposal = Player().propose(item, SharedStore(), lambda **kwargs: {}, None)
+
+    assert proposal is not None
+    assert proposal.answer == expected
+    assert proposal.confidence == 0.6
 
 
 @pytest.mark.parametrize(

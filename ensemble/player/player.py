@@ -26,22 +26,28 @@ class Player:
 
         puzzle_type = classify_puzzle(text)
         if puzzle_type not in KNOWN_SOLVER_TYPES:
-            solution = solve_with_model(text, feedback)
-            return Proposal(solution, [], 0.6, "Player")
+            return _model_proposal(text, feedback)
 
         if puzzle_type is PuzzleType.SUDOKU and "cage" not in text.lower():
             sudoku = parse_sudoku(text)
             if sudoku is not None:
                 solution = solve_sudoku(sudoku)
-                if solution is None:
-                    raise ValueError("the deterministic Sudoku solver found no solution")
-                return Proposal(solution, [], 1.0, "Player")
+                if solution is not None:
+                    return Proposal(solution, [], 1.0, "Player")
+                return _model_proposal(text, feedback)
 
-        data = extract_puzzle_data(text, puzzle_type.value)
+        try:
+            data = extract_puzzle_data(text, puzzle_type.value)
+        except ValueError:
+            return _model_proposal(text, feedback)
         if puzzle_type is PuzzleType.SUDOKU:
             solution = solve_sudoku_data(data)
         else:
             solution = solve_known_puzzle(puzzle_type, data)
         if solution is None:
-            raise ValueError(f"the deterministic {puzzle_type.value} solver found no solution")
+            return _model_proposal(text, feedback)
         return Proposal(solution, [], 1.0, "Player")
+
+
+def _model_proposal(text: str, feedback: str | None) -> Proposal:
+    return Proposal(solve_with_model(text, feedback), [], 0.6, "Player")

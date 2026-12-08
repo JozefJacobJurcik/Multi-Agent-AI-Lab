@@ -3,6 +3,8 @@ import logging
 
 from core.conductor import Conductor
 from core.store import Proposal
+from player import player as player_module
+from player.player import Player
 
 SPENT = {"steps": 0, "distance": 0, "characters": 0}
 QUESTION = {"id": "question-1", "text": "When was Second Rivers released?", "attempts_remaining": 1}
@@ -140,6 +142,56 @@ def test_malformed_grid_is_skipped():
     arena = FakeArena(gate, last("gate-1", "skipped"))
     Conductor(arena, player=Player()).play()
     assert arena.sent == [{"action": "skip", "to": "gate-1"}]
+
+
+def test_player_returning_none_is_skipped_without_retrying():
+    class EmptyPlayer:
+        def __init__(self):
+            self.calls = 0
+
+        def propose(self, item, store, query, feedback):
+            self.calls += 1
+            return None
+
+    gate = {"quest": {"id": "G", "goal": "..."},
+            "setlist": [{"id": "gate-1", "text": "Puzzle text", "attempts_remaining": 1}],
+            "spent": SPENT, "done": False}
+    player = EmptyPlayer()
+    arena = FakeArena(gate, last("gate-1", "skipped"))
+
+    Conductor(arena, player=player).play()
+
+    assert player.calls == 1
+    assert arena.sent == [{"action": "skip", "to": "gate-1"}]
+
+
+def test_wrong_model_grid_is_skipped_after_arena_refusal(monkeypatch):
+    gate_item = {
+        "id": "gate-1",
+        "text": "A mysterious puzzle with words and clues.",
+        "attempts_remaining": 1,
+    }
+    gate = {"quest": {"id": "G", "goal": "..."}, "setlist": [gate_item],
+            "spent": SPENT, "done": False}
+    refused = {"outcome": {"invalid": {"code": "wrong_answer"}}, "setlist": [gate_item],
+               "spent": {"steps": 1, "distance": 0, "characters": 0}, "done": False}
+    wrong_grid = [[1, 1], [1, 1]]
+    model_calls = []
+
+    def wrong_model_result(text, feedback):
+        model_calls.append((text, feedback))
+        return wrong_grid
+
+    monkeypatch.setattr(player_module, "solve_with_model", wrong_model_result)
+    arena = FakeArena(gate, refused, last("gate-1", "skipped", steps=2))
+
+    Conductor(arena, player=Player()).play()
+
+    assert model_calls == [(gate_item["text"], None)]
+    assert arena.sent == [
+        {"action": "answer", "to": "gate-1", "answer": wrong_grid},
+        {"action": "skip", "to": "gate-1"},
+    ]
 
 
 def test_answer_the_arena_refuses_is_skipped_next():
