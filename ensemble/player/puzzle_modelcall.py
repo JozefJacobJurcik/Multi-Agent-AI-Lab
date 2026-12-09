@@ -64,7 +64,9 @@ def extract_puzzle_data(text: str, puzzle_type: str) -> dict:
                 ),
             },
         ],
-        temperature=0,
+        temperature=0,  # Structured extraction should favor consistent, low-variance output.
+        seed=7,  # Keep extraction behavior repeatable across runs where the endpoint supports seeds.
+        max_tokens=2000,  # Allow detailed clue/cage data while bounding parser output length.
         response_format={"type": "json_object"},
     )
     content = response.choices[0].message.content
@@ -102,7 +104,9 @@ def solve_with_model(text: str, feedback: str | None = None) -> list[list[int]]:
         },
         {"role": "user", "content": user_message},
     ],
-        temperature=0,
+        temperature=0,  # A single exact grid is preferable to creative variation.
+        seed=7,  # Make repeated attempts reproducible where the endpoint supports seeds.
+        max_tokens=1000,  # A grid needs few tokens; cap runaway prose or oversized output.
         response_format={"type": "json_object"},
     )
     content = response.choices[0].message.content

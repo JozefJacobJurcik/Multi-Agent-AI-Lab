@@ -7,8 +7,10 @@ import pytest
 from core.store import SharedStore
 from player import player
 from player.player import Player
+from player.player_baseline import PlayerBaseline
 from player.puzzle_classifier import PuzzleType, classify_puzzle
 from player.puzzle_knownsolver import solve_known_puzzle
+from player.puzzle_modelcall import extract_puzzle_data, solve_with_model
 
 
 def arena_prompt(size: int, box_width: int, box_height: int, entries: list[str]) -> str:
@@ -306,6 +308,38 @@ def test_model_extracts_futoshiki_data_before_deterministic_solve(
 
     assert proposal is not None
     assert proposal.answer == [[1, 2], [2, 1]]
+
+
+def test_all_player_model_calls_set_temperature_seed_and_token_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    contents = iter([
+        '{"size": 1}',
+        '{"answer": [[1]]}',
+        '{"action": "answer", "answer": [[1]]}',
+    ])
+    call_options = []
+
+    def fake_chat(messages, **options):
+        call_options.append(options)
+        return SimpleNamespace(
+            choices=[SimpleNamespace(
+                message=SimpleNamespace(content=next(contents)),
+            )],
+        )
+
+    monkeypatch.setitem(sys.modules, "llm", SimpleNamespace(chat=fake_chat))
+
+    assert extract_puzzle_data("puzzle", "sudoku") == {"size": 1}
+    assert solve_with_model("puzzle") == [[1]]
+    baseline = PlayerBaseline().propose({"text": "puzzle"}, SharedStore(), None, None)
+
+    assert baseline is not None and baseline.answer == [[1]]
+    assert call_options == [
+        {"temperature": 0, "seed": 7, "max_tokens": 2000, "response_format": {"type": "json_object"}},
+        {"temperature": 0, "seed": 7, "max_tokens": 1000, "response_format": {"type": "json_object"}},
+        {"temperature": 0, "seed": 7, "max_tokens": 1000, "response_format": {"type": "json_object"}},
+    ]
 
 
 def test_killer_sudoku_uses_model_for_cage_extraction_and_solver_for_solution(

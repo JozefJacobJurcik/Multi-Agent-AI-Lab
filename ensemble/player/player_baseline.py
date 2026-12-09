@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 
-import llm
 from core.store import Proposal, SharedStore
 
 
@@ -18,6 +17,8 @@ class PlayerBaseline:
         text = item.get("text")
         if not isinstance(text, str) or not text.strip():
             return None
+
+        import llm
 
         response = llm.chat(
             [
@@ -34,7 +35,9 @@ class PlayerBaseline:
                 },
                 {"role": "user", "content": f"Puzzle:\n{text}"},
             ],
-            temperature=0,
+            temperature=0,  # Prefer a consistent exact answer over varied candidate grids.
+            seed=7,  # Make the baseline repeatable where the endpoint supports seeds.
+            max_tokens=1000,  # Enough for a grid plus the JSON wrapper, while bounding output.
             response_format={"type": "json_object"},
         )
         content = response.choices[0].message.content

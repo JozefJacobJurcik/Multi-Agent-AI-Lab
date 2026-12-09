@@ -165,7 +165,7 @@ def test_player_returning_none_is_skipped_without_retrying():
     assert arena.sent == [{"action": "skip", "to": "gate-1"}]
 
 
-def test_wrong_model_grid_is_skipped_after_arena_refusal(monkeypatch):
+def test_wrong_model_grid_is_marked_incorrect_without_a_second_action(monkeypatch):
     gate_item = {
         "id": "gate-1",
         "text": "A mysterious puzzle with words and clues.",
@@ -173,8 +173,6 @@ def test_wrong_model_grid_is_skipped_after_arena_refusal(monkeypatch):
     }
     gate = {"quest": {"id": "G", "goal": "..."}, "setlist": [gate_item],
             "spent": SPENT, "done": False}
-    refused = {"outcome": {"invalid": {"code": "wrong_answer"}}, "setlist": [gate_item],
-               "spent": {"steps": 1, "distance": 0, "characters": 0}, "done": False}
     wrong_grid = [[1, 1], [1, 1]]
     model_calls = []
 
@@ -183,15 +181,14 @@ def test_wrong_model_grid_is_skipped_after_arena_refusal(monkeypatch):
         return wrong_grid
 
     monkeypatch.setattr(player_module, "solve_with_model", wrong_model_result)
-    arena = FakeArena(gate, refused, last("gate-1", "skipped", steps=2))
+    arena = FakeArena(gate, last("gate-1", "incorrect"))
 
-    Conductor(arena, player=Player()).play()
+    conductor = Conductor(arena, player=Player())
+    conductor.play()
 
     assert model_calls == [(gate_item["text"], None)]
-    assert arena.sent == [
-        {"action": "answer", "to": "gate-1", "answer": wrong_grid},
-        {"action": "skip", "to": "gate-1"},
-    ]
+    assert arena.sent == [{"action": "answer", "to": "gate-1", "answer": wrong_grid}]
+    assert conductor.store.results() == {"gate-1": "incorrect"}
 
 
 def test_answer_the_arena_refuses_is_skipped_next():
