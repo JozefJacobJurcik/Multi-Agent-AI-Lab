@@ -47,4 +47,4 @@ class Musicologist(Protocol):
 class Player(Protocol):
     def propose(self, item: dict, store: SharedStore, query: Query,
                 feedback: str | None) -> Proposal | None:
-        """The completed grid of the puzzle item as answer, checked against its rule; None skips it."""
+        """The completed grid of the puzzle item as answer, or None to skip it."""

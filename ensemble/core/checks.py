@@ -49,7 +49,8 @@ def refusal(action: object, store: SharedStore) -> str | None:
 def doubt(item_id: str, proposal: Proposal, store: SharedStore) -> str | None:
     """Why a well-formed answer to a question is probably wrong; None if nothing speaks against it.
 
-    A puzzle's grid is not doubted here: the Player checks it against the puzzle's rule.
+    A puzzle's grid is not doubted here. The Player's solvers keep to the puzzle's rule, and a grid
+    from the model, the Player's fallback, is checked only for its form.
     """
     if not item_id.startswith("question"):
         return None

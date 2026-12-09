@@ -245,8 +245,8 @@ class Conductor:
 
         An exit is worth the number of questions whose room its sign names. A junction is worth the
         number of questions not settled yet: their rooms may lie beyond it, and its signs show the
-        topics there. With no junction left and some question without a room, any place not seen yet
-        is worth 1.
+        topics there. When nothing is worth anything while some question is not settled, any place not
+        seen yet is worth 1, so that the room beyond a door whose puzzle failed is sought another way.
         """
         archive = self.store.map
         seen = {None, "Reading hall", *archive.topics.values()}
@@ -256,7 +256,7 @@ class Conductor:
         unsettled, placed = sum(not self._settled(id) for id in rooms), list(rooms.values())
         worth = {exit: unsettled if sign == "Junction" else placed.count(sign)
                  for exit, sign in signs.items()}
-        if not any(worth.values()) and None in rooms.values():
+        if not any(worth.values()) and unsettled:
             worth = dict.fromkeys(signs, 1)
         worth = {exit: n for exit, n in worth.items() if n}
         if self.goal not in worth:

@@ -269,7 +269,7 @@ def test_after_a_failed_puzzle_on_the_way_the_trolley_explores_on(monkeypatch):
     assert conductor.fetch_defaults == 0 and arena.observation["spent"]["distance"] == 21
 
 
-def test_a_full_trolley_walks_the_goal_exit_first_when_it_stands_there(monkeypatch):
+def test_a_full_trolley_walks_a_goal_exit_signed_junction_first_when_it_stands_there(monkeypatch):
     questions = {**QUESTIONS, "question-3": ("At which rate is the audio sampled?", "44.1 kHz", "v-4")}
     chat = replies('{"question-1": [1], "question-2": [1], "question-3": [2]}',  # in the hall
                    '{"question-1": [4], "question-2": [2], "question-3": [3]}')  # at J
@@ -281,6 +281,20 @@ def test_a_full_trolley_walks_the_goal_exit_first_when_it_stands_there(monkeypat
     # only its own length: home that way is 8, back through the door 9.
     assert arena.entered == ["H", "J", "B", "A", "J", "H", "C", "H"]
     assert arena.observation["spent"]["distance"] == 21
+
+
+def test_a_full_trolley_goes_home_before_a_goal_exit_that_leads_into_a_room(monkeypatch):
+    monkeypatch.setattr(llm, "chat", replies('{"question-1": [3], "question-2": [2]}'))
+    arena = Overture([("H", 1, "A", 1, 2), ("A", 2, "B", 1, 3), ("B", 2, "H", 2, 4)],
+                     {"A": ("Signal Processing", ["v-1", "v-2", "v-5", "v-6", "v-7"]),
+                      "B": ("Colour Displays", ["v-3"])}, QUESTIONS)
+    play(arena, QUESTIONS)
+    assert arena.results == {"question-1": "correct", "question-2": "correct"}
+    # Full in A, where the goal is A's exit to B, signed Colour Displays. Home first, then back to B by
+    # the goal: 13. Walked first, the goal would lead into B with no room for v-3, and the trolley would
+    # have to come back for it: 17.
+    assert arena.entered == ["H", "A", "H", "A", "B", "H"]
+    assert arena.observation["spent"]["distance"] == 13
 
 
 def test_after_a_failed_puzzle_costs_leave_out_the_exits_no_known_way_reaches():
@@ -413,3 +427,22 @@ def test_rate_keeps_only_the_numbers_of_options_listed(monkeypatch):
     rated = Musicologist().rate({"question-1": "...", "question-2": "...", "question-3": "..."},
                                 ["Sampling", "Signal Processing"], "the topics of the rooms in view")
     assert rated == {"question-1": [1, 0], "question-2": [], "question-3": []}
+
+
+def test_after_a_failed_puzzle_the_room_beyond_it_is_sought_another_way(monkeypatch):
+    # H -2- A, A's exit 2 locked on the way to B, A -20- C -2- B. No sign seen names a way round.
+    chat = replies('{"question-1": [1]}', '{"question-1": [2]}')  # in the hall, then in A
+    monkeypatch.setattr(llm, "chat", chat)
+    questions = {"question-1": QUESTIONS["question-2"]}
+    arena = Overture([("H", 1, "A", 1, 2), ("A", 2, "B", 1, 9), ("A", 3, "C", 1, 20),
+                      ("C", 2, "B", 2, 2)],
+                     {"A": ("Signal Processing", ["v-1"]), "B": ("Colour Displays", ["v-3"]),
+                      "C": ("Sampling", ["v-4"])},
+                     questions, doors={("A", 2): "gate-1"})
+    conductor = play(arena, questions, player=WrongPlayer())
+    assert arena.results == {"gate-1": "incorrect", "question-1": "correct"}
+    # Once the door stays shut, every place not seen yet is worth looking at: C, whose exit 2 is signed
+    # Colour Displays.
+    assert arena.entered == ["H", "A", "gate-1", "A", "C", "B", "C", "A", "H"]
+    assert conductor.fetch_defaults == 0 and arena.observation["spent"]["distance"] == 66
+    assert len(chat.prompts) == 2

@@ -74,15 +74,17 @@ class Improviser:
 
         goal is the untried exit (place, exit) the Conductor chose to explore, None once there is none.
         Rules 1, 2 and 4 apply as in the Night Round, to these volumes only, except that a full trolley
-        walks the goal exit first when it stands there, for only its own length. The model is not
-        asked: after a refusal the Conductor walks the nearest exit.
+        walks the goal exit first when it stands there and the exit is signed Junction, for only its
+        own length. A junction may open a shorter way home, while in a room a full trolley can take
+        nothing. The model is not asked: after a refusal the Conductor walks the nearest exit.
         """
         if feedback is not None:
             return None
         archive, space = store.map, free(store.observation["trolley"])
         if left.get(archive.here) and space:
             return self._take(left[archive.here][:space], "rule 1: as many as fit of those needed")
-        goal_here = goal is not None and goal[0] == archive.here
+        goal_here = (goal is not None and goal[0] == archive.here
+                     and archive.signs.get(goal) == "Junction")
         if not space and not goal_here:
             return self._walk_to(store, archive.hall, "carrying", "rule 2: the trolley is full")
         if goal is not None:

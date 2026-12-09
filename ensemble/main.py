@@ -40,7 +40,8 @@ def main() -> int:
         print(f"The run is over: {arena.observation.get('reason')}")
         return 0 if passed else 1
     if quest in ("N", "R", "G", "O"):
-        last = Conductor(arena, improviser=Improviser(), musicologist=Musicologist(), player=Player()).play()
+        last = Conductor(arena, improviser=Improviser(), musicologist=Musicologist(),
+                         player=Player()).play()
         print(f"The run is over: {last.get('reason')}, {llm.tokens} tokens")  # tokens are in no message
         return 0
 
