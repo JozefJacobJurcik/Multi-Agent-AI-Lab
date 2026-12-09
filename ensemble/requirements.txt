@@ -1,4 +1,18 @@
-# Every package your code uses; the image installs these and nothing else.
-websockets>=14
-openai>=1.40
-networkx>=3.4
+# pip freeze of the image the team tested on 9 Dec 2026. The code imports websockets, openai and
+# networkx; the others are installed with them.
+annotated-types==0.8.0
+anyio==4.16.0
+h11==0.16.0
+httpcore2==2.18.1
+httpx2==2.18.1
+idna==3.21
+jiter==0.19.0
+networkx==3.7
+openai==3.66.0
+pydantic==2.14.4
+pydantic_core==2.50.5
+sniffio==1.3.1
+truststore==0.10.5
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+websockets==17.4

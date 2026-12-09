@@ -1,3 +1,34 @@
+# M2 hand-in
+
+## How to build the image
+
+Inside the unzipped folder, the one that holds the `Dockerfile`:
+
+```
+docker build -t ensemble .
+```
+
+The build needs network access to pull the base image `python:3.14-slim` and to install the packages
+pinned in `requirements.txt`, and nothing else. No key goes into the image: the five settings under
+"The five settings" below are set when the container starts.
+
+## Who wrote what
+
+| Specialisation | Owner | Code |
+|---|---|---|
+| Improviser (Navigation) | Jozef Jurcik | `improviser/`, `core/archive_map.py` |
+| Musicologist (Research) | Leonie Merkl | `musicologist/` (except `Musicologist.rate`: Jozef), `core/tools.py` |
+| Player (Strategy) | Indrakshee Mukherjee | `player/` (except `player/doors.py`: Jozef) |
+
+Written together (designed by all three in M1 §2.2):
+- Conductor (`core/conductor.py`, `core/checks.py`, `core/specialists.py`, `main.py`): mostly Jozef, Indrakshee connected the Player
+- Shared store (`core/store.py`): Leonie, extended by Jozef. Package layout: Leonie
+- Overture measurement and tests (`evaluation/`): Jozef
+
+From the course starter: `arena_client/`, `llm/` (small changes by Jozef), `selftest.py`, `practice`, `compose.yml`, `Dockerfile`, `README.md`.
+
+AI notes: at the end of this file, under "M2 Declaration of work".
+
 # Setting up your team's container
 
 Your team works with two containers. The **arena** runs the game: it is the same for every team,
@@ -165,4 +196,13 @@ everything it needs must be in its image.
 # M2 Declaration of work
 
 # Indrakshee Mukherjee (Specialization: Player)
-| Code was co-authored by GitHub Copilot (Model mostly GPT-6 Luna) with manual acceptance of changes and proposals. Relevant code can be found under the player folder. 
+| Code was co-authored by GitHub Copilot (Model mostly GPT-6 Luna) with manual acceptance of changes and proposals. Relevant code can be found under the player folder.
+
+# Jozef Jurcik (Specialization: Improviser)
+
+The code was co-authored with Claude Opus 5.5: I was responsible for the design and decisions. The generated code was reviewed, changes were manually approved, and
+verified through tests, simulated runs, and trial runs.
+
+# Code written together (Conductor, shared store, Overture)
+
+Jozef: as above, for the Conductor and the Overture, from the team's M1 design.
