@@ -61,8 +61,8 @@ def play(take: str, seed: int, scoring: dict, max_steps: int) -> dict:
     tokens = llm.tokens
     run = ticket(max_steps)
     conductor = Conductor(connect(os.environ["ARCHIVE_ARENA_URL"], run), improviser=Improviser(),
-                          musicologist=WorkflowMusicologist(seed, sections=True), player=Player(),
-                          take=take)  # the Musicologist main.py plays
+                          musicologist=WorkflowMusicologist(seed, sections=True, candidates=5),
+                          player=Player(), take=take)  # the Musicologist main.py plays
     conductor.play()
     tokens = llm.tokens - tokens
     end = trace_end(run)
