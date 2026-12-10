@@ -50,8 +50,9 @@ YEAR = r"\b(?:1[0-9]|20)[0-9]{2}\b"
 class WorkflowMusicologist:
     def __init__(self, seed: int = 7, checks: bool = False, second: bool = False,
                  sections: bool = False, candidates: int = CANDIDATES, no_skip: bool = False,
-                 retry: bool = False) -> None:
+                 retry: bool = False, fill: bool = False) -> None:
         self.seed = seed
+        self.fill = fill  # the model picked too few volumes: the next BM25 hits, up to candidates
         self.retry = retry  # asked again after a failed check: volumes not read yet, and the refusal shown
         self.tried: dict[str, list[str]] = {}  # per question: the volumes read for it
         self.note = ""  # the Conductor's refusal, shown to the model on the second ask
@@ -89,6 +90,10 @@ class WorkflowMusicologist:
                                 for index in bm25(titles, question, k=self.candidates + len(skip))
                                 if self.volumes[index]["id"] not in candidates + skip][:1]
                 candidates, picked = candidates + more, True
+                if self.fill:
+                    hits = [self.volumes[index]["id"] for index in bm25(titles, question, k=len(titles))]
+                    hits = [id for id in hits if id not in candidates + skip]
+                    candidates += hits[:self.candidates - len(candidates)]
             if n == len(candidates):
                 break
             volume = candidates[n]
