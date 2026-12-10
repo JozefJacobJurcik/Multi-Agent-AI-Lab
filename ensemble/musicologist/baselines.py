@@ -24,7 +24,8 @@ with its number n and length. Charged the abstract's length, at most 900 charact
 Every examine and read is charged, even a repeated one, so read only what you need.
 When you know the answer, send {"action": "answer", "answer": "...", "supporting": ["v-4326"]}. \
 The answer is the shortest phrase that answers the question, in the archive's own words, at most \
-twelve words, with no alternatives. supporting lists exactly the volumes the answer rests on."""
+twelve words, with no alternatives. supporting lists exactly the volumes the answer rests on.
+If unsure, give your best guess from what you have read; never say you cannot find it."""
 
 
 class PromptMusicologist:
