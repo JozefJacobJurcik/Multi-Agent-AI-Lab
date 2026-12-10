@@ -199,7 +199,7 @@ everything it needs must be in its image.
 | Code was co-authored by GitHub Copilot (Model mostly GPT-6 Luna) with manual acceptance of changes and proposals. Relevant code can be found under the player folder.
 
 # Leonie Merkl (Specialization: Musicologist)
-| Code was co-authored by Claude Code (Claude Opus), which was used to write code and tests, to run and evaluate practice runs and to discuss design choices. I checked what it produced by writing each test before the code and seeing it fail first (test-driven development), by reading and accepting every change myself, by running the test suite and by comparing practice runs against the plain-prompt baseline. Relevant code can be found under the musicologist folder, plus the shared store (`core/store.py`, extended by Jozef) and `bm25` in `core/tools.py`.
+| Code was co-authored by Claude Code (Claude Opus), which was used to write code and tests, to run and evaluate practice runs and to discuss design choices. I checked what it produced by writing each test before the code and seeing it fail first (test-driven development), by reading and accepting every change myself, by running the test suite and by measuring every variant with the official score, first against the plain-prompt baseline, then against each other on practice instances, and the final ones on instances not used to develop them. Relevant code can be found under the musicologist folder, plus the shared store (`core/store.py`, extended by Jozef) and `bm25` in `core/tools.py`.
 
 # Jozef Jurcik (Specialization: Improviser)
 
