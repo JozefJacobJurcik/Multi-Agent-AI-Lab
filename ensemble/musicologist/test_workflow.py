@@ -208,3 +208,25 @@ def test_in_the_overture_the_workflow_rates_the_options_as_the_musicologist_does
     rated = WorkflowMusicologist().rate({"question-1": "When did Second Rivers come out?"},
                                         ["Chroma feature", "Second Rivers"], "the titles in one room")
     assert rated == {"question-1": [1]}
+
+
+def test_with_retry_the_second_ask_reads_volumes_not_read_yet_and_shows_the_refusal(monkeypatch):
+    # round 17: asked again after a failed check, the workflow read the same volumes once more
+    from types import SimpleNamespace
+    from core.test_conductor import QUESTION
+    browse = {**BROWSE, "reply": {"volumes": [
+        {"index": 1, "id": "v-2", "title": "Second Rivers", "characters": 17},
+        {"index": 2, "id": "v-1", "title": "Second Rivers and other albums", "characters": 31}]}}
+    live = {"query": "read", "reply": {"volume": "v-2", "section": 1, "text": "Recorded on tour."},
+            "charged": 17, "spent": READ["spent"]}
+    examine_live = {**EXAMINE, "reply": {**EXAMINE["reply"], "id": "v-2"}}
+    chat = replies('{"answer": null}', '{"answer": "1969", "supporting": ["v-2"]}', SAYS_1972)
+    monkeypatch.setattr(llm, "chat", chat)
+    arena = FakeArena(DESK, browse, examine_live, live, EXAMINE, READ)
+    musicologist, store = WorkflowMusicologist(retry=True, candidates=1), SimpleNamespace(observation=None)
+    first = musicologist.propose(QUESTION, store, arena.query, None)
+    refusal = "not in the text of the supporting volumes: 1969"
+    second = musicologist.propose(QUESTION, store, arena.query, refusal)
+    assert (first.answer, second.answer) == ("1969", "1972")
+    assert {"query": "read", "volume": "v-1", "section": 1} in arena.sent
+    assert refusal in chat.prompts[2]

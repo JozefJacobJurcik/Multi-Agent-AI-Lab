@@ -63,6 +63,8 @@ VARIANTS = {  # each makes a musicologist for a seed
     # both build on workflow-sections, the best so far (round 15)
     "workflow-more": lambda seed: WorkflowMusicologist(seed, sections=True, candidates=5),
     "workflow-no-skip": lambda seed: WorkflowMusicologist(seed, sections=True, no_skip=True),
+    "workflow-no-skip-retry": lambda seed: WorkflowMusicologist(seed, sections=True, no_skip=True,
+                                                                retry=True),
     "titles-until-read": lambda seed: Musicologist(seed, tools=("all_titles",), titles=False,
                                                    until_read=True),
     "titles-until-read-cap": lambda seed: Musicologist(seed, tools=("all_titles",), titles=False,

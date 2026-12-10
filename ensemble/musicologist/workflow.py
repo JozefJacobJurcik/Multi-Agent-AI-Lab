@@ -49,8 +49,12 @@ YEAR = r"\b(?:1[0-9]|20)[0-9]{2}\b"
 
 class WorkflowMusicologist:
     def __init__(self, seed: int = 7, checks: bool = False, second: bool = False,
-                 sections: bool = False, candidates: int = CANDIDATES, no_skip: bool = False) -> None:
+                 sections: bool = False, candidates: int = CANDIDATES, no_skip: bool = False,
+                 retry: bool = False) -> None:
         self.seed = seed
+        self.retry = retry  # asked again after a failed check: volumes not read yet, and the refusal shown
+        self.tried: dict[str, list[str]] = {}  # per question: the volumes read for it
+        self.note = ""  # the Conductor's refusal, shown to the model on the second ask
         self.no_skip = no_skip  # still no answer after the ask again: one last call for the guess alone
         self.candidates = candidates  # volumes tried per question before the guess
         self.pick_sections = sections  # no heading shares a word with the question: the model picks one
@@ -68,25 +72,29 @@ class WorkflowMusicologist:
         if self.volumes is None or (hall is not None and hall != self.hall):  # browse is free
             self.volumes, self.hall = query("browse")["reply"]["volumes"], hall
         question, titles = item["text"], [volume["title"] for volume in self.volumes]
-        found = bm25(titles, question, k=1)
+        skip = self.tried.get(item["id"], []) if self.retry and feedback else []
+        self.note = f"Your earlier answer was refused: {feedback}" if skip else ""
+        found = self._first(bm25(titles, question, k=len(skip) + 1), skip)
         if not found:  # no title shares a word with the question: one short call for other words
             words = llm.chat([{"role": "user", "content": EXPAND.format(question)}], temperature=0,
                              seed=self.seed, max_tokens=60)
-            found = bm25(titles, words.choices[0].message.content or "", k=1)
+            found = self._first(bm25(titles, words.choices[0].message.content or "", k=len(skip) + 1), skip)
 
         candidates, read, picked = [self.volumes[index]["id"] for index in found], [], False
         for n in range(self.candidates):
             if n == len(candidates) and not picked:  # BM25's volume did not answer, or there was none:
-                more = self._pick(question, candidates)  # the model picks; if it names none it has not tried,
+                # the model picks; if it names none it has not tried, the next BM25 hit
+                more = self._pick(question, candidates, skip)
                 more = more or [self.volumes[index]["id"]
-                                for index in bm25(titles, question, k=self.candidates)
-                                if self.volumes[index]["id"] not in candidates][:1]  # the next BM25 hit
+                                for index in bm25(titles, question, k=self.candidates + len(skip))
+                                if self.volumes[index]["id"] not in candidates + skip][:1]
                 candidates, picked = candidates + more, True
             if n == len(candidates):
                 break
             volume = candidates[n]
             section = self._section(volume, question, query)
             text = self._read(volume, section, query)
+            self.tried.setdefault(item["id"], []).append(volume)
             read.append(f"{volume}, section {section}: {text}")
             years = set(re.findall(YEAR, text)) if self.checks and ASKS_YEAR.search(question) else set()
             if len(years) == 1:  # clearly yes: no model call
@@ -107,6 +115,7 @@ class WorkflowMusicologist:
     def _ask(self, question: str, read: list[str], volume: str, otherwise: str) -> Proposal | None:
         """One model call over the sections read; with GUESS a reply like "not found" is asked once more."""
         prompt = ASK.format(question=question, sections="\n".join(read), otherwise=otherwise)
+        prompt += f"\n{self.note}" if self.note else ""
         reply = llm.chat([{"role": "user", "content": prompt}], temperature=TEMPERATURE, seed=self.seed,
                          max_tokens=300)
         move = parse_move(reply, ("answer",))
@@ -122,16 +131,20 @@ class WorkflowMusicologist:
             return Proposal(move["answer"], move.get("supporting", [volume]), 0.0, "Musicologist")
         return None  # not answered: the next volume, or the Conductor's fallback
 
-    def _pick(self, question: str, tried: list[str]) -> list[str]:
+    def _first(self, found: list[int], skip: list[str]) -> list[int]:
+        """The best of these BM25 hits that is not to be skipped, as a list of at most one."""
+        return [index for index in found if self.volumes[index]["id"] not in skip][:1]
+
+    def _pick(self, question: str, tried: list[str], skip: list[str] = ()) -> list[str]:
         """Up to two more volumes, picked by the model from the titles of those not tried yet."""
         # the volumes tried are left out, not named: "none of these" was overread
         titles = "\n".join(f'{volume["id"]}: {volume["title"]}' for volume in self.volumes
-                           if volume["id"] not in tried)
+                           if volume["id"] not in [*tried, *skip])
         prompt = PICK.format(question=question, titles=titles, k=self.candidates - len(tried))
         reply = llm.chat([{"role": "user", "content": prompt}], temperature=0, seed=self.seed, max_tokens=60)
         ids = {volume["id"] for volume in self.volumes}
         picked = (parse_move(reply, ("volumes",)) or {}).get("volumes") or []
-        new = [id for id in dict.fromkeys(picked) if id in ids and id not in tried]
+        new = [id for id in dict.fromkeys(picked) if id in ids and id not in [*tried, *skip]]
         return new[:self.candidates - len(tried)]
 
     def _section(self, volume: str, question: str, query, skip: int | None = None) -> int:
