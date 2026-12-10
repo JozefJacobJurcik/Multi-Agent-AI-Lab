@@ -23,7 +23,7 @@ import selftest
 from arena_client import connect
 from core.conductor import Conductor
 from improviser.improviser import Improviser
-from musicologist.musicologist import Musicologist
+from musicologist.workflow import WorkflowMusicologist
 from player.player import Player
 
 
@@ -40,7 +40,7 @@ def main() -> int:
         print(f"The run is over: {arena.observation.get('reason')}")
         return 0 if passed else 1
     if quest in ("N", "R", "G", "O"):
-        last = Conductor(arena, improviser=Improviser(), musicologist=Musicologist(),
+        last = Conductor(arena, improviser=Improviser(), musicologist=WorkflowMusicologist(sections=True),
                          player=Player()).play()
         print(f"The run is over: {last.get('reason')}, {llm.tokens} tokens")  # tokens are in no message
         return 0
