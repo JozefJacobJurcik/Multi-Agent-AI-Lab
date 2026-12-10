@@ -30,7 +30,7 @@ from arena_client import connect
 from core.conductor import Conductor
 from evaluation.common import spread
 from improviser.improviser import Improviser
-from musicologist.workflow import WorkflowMusicologist
+from musicologist.musicologist import Musicologist
 from player.player import Player
 
 COLUMNS = ["take", "seed", "right", "credit", "characters", "distance", "tokens", "score", "reason"]
@@ -61,8 +61,8 @@ def play(take: str, seed: int, scoring: dict, max_steps: int) -> dict:
     tokens = llm.tokens
     run = ticket(max_steps)
     conductor = Conductor(connect(os.environ["ARCHIVE_ARENA_URL"], run), improviser=Improviser(),
-                          musicologist=WorkflowMusicologist(seed, sections=True, candidates=5),
-                          player=Player(), take=take)  # the Musicologist main.py plays
+                          musicologist=Musicologist(seed, think=True), player=Player(),
+                          take=take)  # the Musicologist main.py plays in the Overture
     conductor.play()
     tokens = llm.tokens - tokens
     end = trace_end(run)
