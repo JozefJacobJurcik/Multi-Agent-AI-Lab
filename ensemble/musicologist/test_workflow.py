@@ -180,6 +180,29 @@ def test_with_more_candidates_a_fourth_volume_is_read_before_the_guess(monkeypat
     assert "at most 3" in chat.prompts[1] and "best guess" in chat.prompts[4]
 
 
+def test_with_fill_bm25_adds_volumes_when_the_model_picks_too_few(monkeypatch):
+    # holdout: the model picked one volume or none, so workflow-more read two, not five
+    def examine(id):
+        return {**EXAMINE, "reply": {**EXAMINE["reply"], "id": id}}
+
+    def read(id):
+        return {"query": "read", "reply": {"volume": id, "section": 1, "text": "Recorded on tour."},
+                "charged": 17, "spent": READ["spent"]}
+
+    browse = {**BROWSE, "reply": {"volumes": [
+        {"index": 1, "id": "v-2", "title": "Second Rivers", "characters": 17},
+        {"index": 2, "id": "v-8", "title": "Tour diary", "characters": 17},
+        {"index": 3, "id": "v-9", "title": "Studio notes", "characters": 17},
+        {"index": 4, "id": "v-1", "title": "Rivers discography", "characters": 31}]}}
+    chat = replies('{"answer": null}', '{"volumes": ["v-8"]}', '{"answer": null}', SAYS_1972)
+    monkeypatch.setattr(llm, "chat", chat)
+    arena = FakeArena(DESK, browse, examine("v-2"), read("v-2"), examine("v-8"), read("v-8"),
+                      EXAMINE, READ, last("question-1", "correct"))
+    Conductor(arena, musicologist=WorkflowMusicologist(candidates=4, fill=True)).play()
+    assert {"query": "examine", "volume": "v-1"} in arena.sent and arena.sent[-1] == ANSWER_1972
+    assert "best guess" in chat.prompts[3]
+
+
 def test_with_no_skip_a_second_refusal_gets_one_last_call_that_only_asks_for_the_guess(monkeypatch):
     # round 15: after the ask again the model still said "not mentioned", and the question was skipped
     chat = replies('{"answer": null}', '{"volumes": []}', '{"answer": "not found", "supporting": []}',
